@@ -211,7 +211,7 @@ src/modules/library/editor/
 - [x] `pnpm build` / ESLint / Vitest 全绿（153 项）；几何、命名、媒体解析、校验、wasm 取用均有单测
 - [x] 裁切 1:1 / 16:9 → 导出 PNG / JPEG，像素尺寸与预期一致（2400×2400、1793×1009 实测）；源先 `fetch` 成 Blob，canvas 不被污染
 - [x] 保存到自选路径后：预览自动 `valid`（真实 picker 人工实测一次，状态判定用桩句柄验证）；`missing` 分支未实测
-- [ ] 走下载降级的条目显示 `unknown` 与「不追踪位置」文案，重新选择文件后可比对升级
+- [x] 下载降级的版本显示 `unknown` +「不追踪位置」文案（护照行与状态点 title），重选文件经 size/sha256 比对可升级
 - [x] 视频转码可用（单线程 core）；wasm 为独立资源，下载进度按字节上报，二次进站命中 Cache Storage
 - [x] 精灵表：3 张异尺寸图 → 单张 PNG + JSON（zip），帧坐标经像素取色反查与真实落点一致；瓦片集 JSON 的列/行/坐标与图片尺寸吻合
 - [x] 第三方许可已登记（`THIRD-PARTY-NOTICES.md` + `LICENSES/GPL-3.0.txt`，含来源与构建参数）

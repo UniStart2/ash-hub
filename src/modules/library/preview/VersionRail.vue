@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AssetVersion } from '../types';
-import type { VersionStatus } from '../editor/verify';
+import { unknownHint, type VersionStatus } from '../editor/verify';
 
 defineProps<{
   versions: AssetVersion[];
@@ -14,6 +14,11 @@ const STATUS_LABEL: Record<VersionStatus, string> = {
   missing: '文件已移动或删除',
   unknown: '未校验',
 };
+
+/** 状态点是唯一能挂长文案的位置；unknown 要说明具体原因 */
+function dotTitle(v: AssetVersion, status: VersionStatus): string {
+  return status === 'unknown' ? unknownHint(v) : STATUS_LABEL[status];
+}
 
 const STATUS_DOT: Record<VersionStatus, string> = {
   valid: 'bg-cyber-lime shadow-[0_0_8px_#c6ff00]',
@@ -47,7 +52,7 @@ const STATUS_DOT: Record<VersionStatus, string> = {
             <span
               :class="STATUS_DOT[statuses[v.tag] ?? 'unknown']"
               class="w-1.5 h-1.5 rounded-full shrink-0"
-              :title="STATUS_LABEL[statuses[v.tag] ?? 'unknown']"
+              :title="dotTitle(v, statuses[v.tag] ?? 'unknown')"
             ></span>
             <b :class="v.tag === activeTag ? 'text-cyber-cyan' : ''" class="font-semibold">{{
               v.tag

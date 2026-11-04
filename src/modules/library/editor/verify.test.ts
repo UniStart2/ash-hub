@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { clearHandles, rememberHandle } from './handles';
-import { verifyPickedFile, verifyVersion } from './verify';
+import { locatorHint, unknownHint, verifyPickedFile, verifyVersion } from './verify';
 import type { AssetVersion } from '../types';
 
 const version = (over: Partial<AssetVersion>): AssetVersion => ({
@@ -70,5 +70,30 @@ describe('verifyPickedFile', () => {
       integrity: { size: file.size },
     });
     expect(await verifyPickedFile(v, file)).toBe(true);
+  });
+});
+
+describe('unknown 的成因文案', () => {
+  it('下载降级（file）说明不追踪位置，并给出重选校验的去路', () => {
+    const v = version({ locator: { kind: 'file', name: 'a.png' } });
+    expect(locatorHint(v)).toContain('仅记录文件名');
+    // 「不追踪位置」只在 unknown 提示里出现一次，避免两行文案重复
+    expect(locatorHint(v)).not.toContain('不追踪位置');
+    expect(unknownHint(v)).toContain('不追踪位置');
+    expect(unknownHint(v)).toContain('重新选择文件');
+  });
+
+  it('句柄失效与「不追踪位置」是两回事', () => {
+    const v = version({ locator: { kind: 'handle', id: 'h-1' } });
+    expect(locatorHint(v)).toContain('可自动校验');
+    expect(unknownHint(v)).toContain('句柄已失效');
+    expect(unknownHint(v)).not.toContain('不追踪位置');
+  });
+
+  it('外链没有本地副本，文案与下载降级区分开', () => {
+    const v = version({});
+    expect(locatorHint(v)).toContain('外链');
+    expect(unknownHint(v)).toContain('外链无本地副本');
+    expect(unknownHint(v)).not.toContain('不追踪位置');
   });
 });

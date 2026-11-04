@@ -5,7 +5,13 @@ import { ASSET_TYPE_LABEL, type Asset, type AssetVersion } from '../types';
 import { LICENSE_LABEL } from '../../../data/labels';
 import type { License } from '../../../types';
 import { mediaUrl } from './media';
-import { verifyPickedFile, verifyVersion, type VersionStatus } from '../editor/verify';
+import {
+  locatorHint,
+  unknownHint,
+  verifyPickedFile,
+  verifyVersion,
+  type VersionStatus,
+} from '../editor/verify';
 import { pickFile } from '../editor/source';
 import { saveExport } from '../editor/save';
 import { exportName, extensionFor } from '../editor/naming';
@@ -372,6 +378,12 @@ onUnmounted(() => {
             </span>
             <div class="flex-1 h-px ml-2.5 bg-gradient-to-r from-cyber-line2 to-transparent"></div>
           </div>
+          <p class="font-mono text-[9.5px] leading-relaxed text-cyber-dim2">
+            {{ locatorHint(activeVersion) }}
+            <span v-if="(statuses[activeTag] ?? 'unknown') === 'unknown'" class="text-cyber-amber">
+              · {{ unknownHint(activeVersion) }}
+            </span>
+          </p>
           <dl class="grid grid-cols-[72px_1fr] gap-y-1 font-mono text-[10.5px]">
             <dt class="text-cyber-dim2">格式</dt>
             <dd class="text-cyber-text">{{ activeVersion.format }}</dd>

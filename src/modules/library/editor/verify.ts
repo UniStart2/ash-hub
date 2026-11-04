@@ -25,6 +25,33 @@ export async function verifyVersion(version: AssetVersion): Promise<VersionStatu
   }
 }
 
+/**
+ * 位置的成因文案：`unknown` 有两种截然不同的原因，混为一谈会让用户
+ * 以为「点校验就能修好」，而下载导出根本没有可校验的位置。
+ */
+export function locatorHint(version: AssetVersion): string {
+  switch (version.locator.kind) {
+    case 'handle':
+      return '本机句柄 · 可自动校验';
+    case 'file':
+      return '下载导出 · 仅记录文件名';
+    default:
+      return '外链地址 · 无本地副本';
+  }
+}
+
+/** unknown 状态下提示用户下一步该做什么 */
+export function unknownHint(version: AssetVersion): string {
+  switch (version.locator.kind) {
+    case 'handle':
+      return '句柄已失效 · 刷新后需重新选择文件';
+    case 'file':
+      return '不追踪位置 · 重新选择文件可比对内容';
+    default:
+      return '外链无本地副本 · 重新选择文件可比对内容';
+  }
+}
+
 /** 用户重新选择文件后的内容校验：无 integrity 记录时无法判定，返回 false 交由 UI 提示 */
 export async function verifyPickedFile(version: AssetVersion, file: File): Promise<boolean> {
   const { locator, integrity } = version;
