@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { Music, Star, X } from 'lucide-vue-next';
+import { Music, Package, Star, X } from 'lucide-vue-next';
 import { ASSET_TYPE_LABEL, type Asset, type AssetVersion } from '../types';
 import { LICENSE_LABEL } from '../../../data/labels';
 import type { License } from '../../../types';
@@ -39,6 +39,9 @@ const mediaSrc = computed(() => mediaUrl(props.activeVersion));
 const sourceUrl = computed(() =>
   props.activeVersion.locator.kind === 'url' ? props.activeVersion.locator.url : null,
 );
+
+/** 图集类产物是 zip：媒体区无法渲染，走专门的说明面板 */
+const isPackage = computed(() => props.activeVersion.format === 'ZIP');
 
 // 换版本：先静音停播再换源，失败态复位
 watch(mediaSrc, () => {
@@ -200,7 +203,19 @@ onUnmounted(() => {
       <div
         class="relative flex items-center justify-center bg-black/40 min-h-[260px] overflow-hidden"
       >
-        <template v-if="!mediaError && activeVersion && mediaSrc">
+        <!-- 打包产物（精灵表 / 瓦片集 zip）：没有可渲染的媒体，明确说明而不是报「不可用」 -->
+        <div
+          v-if="isPackage"
+          class="flex flex-col items-center gap-2 font-mono text-[11px] text-cyber-dim2 text-center px-6"
+        >
+          <Package class="w-8 h-8 text-cyber-magenta" />
+          <span class="text-cyber-text">打包产物 · PNG + JSON</span>
+          <span class="text-[10px]">解压后使用；资产库不解析压缩包内容</span>
+          <span v-if="activeVersion.meta.resolution" class="text-[10px]">{{
+            activeVersion.meta.resolution
+          }}</span>
+        </div>
+        <template v-else-if="!mediaError && activeVersion && mediaSrc">
           <img
             v-if="asset.type === 'IMAGE'"
             :src="mediaSrc ?? undefined"

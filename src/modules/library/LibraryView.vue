@@ -56,18 +56,22 @@ const hasFilters = computed(
     !!search.value || activeTypes.value.length > 0 || activeTags.value.length > 0 || favOnly.value,
 );
 
-// 编辑器：从预览浮层进入；产物作为同资产的新版本写回，不新增实体
-const editing = ref<{ asset: Asset; version: AssetVersion | null } | null>(null);
+// 编辑器：从预览浮层进入；产物作为同资产的新版本写回，不新增实体。
+// 只存 uuid 并每次从列表取最新对象——否则同一会话里连续导出会反复算出同一个 tag
+const editing = ref<{ uuid: string; version: AssetVersion | null } | null>(null);
+
+const editingAsset = computed(() => {
+  const uuid = editing.value?.uuid;
+  return uuid ? (allAssets.value.find((a) => a.uuid === uuid) ?? null) : null;
+});
 
 function openEditor() {
   if (!previewAsset.value) return;
-  editing.value = { asset: previewAsset.value, version: previewVersion.value };
+  editing.value = { uuid: previewAsset.value.uuid, version: previewVersion.value };
 }
 
 async function commitVersion(version: AssetVersion) {
-  const target = editing.value?.asset;
-  if (!target) return;
-  const fresh = allAssets.value.find((a) => a.uuid === target.uuid);
+  const fresh = editingAsset.value;
   if (!fresh) return;
   const saved = await saveAsset({
     ...fresh,
@@ -356,9 +360,9 @@ const typeFilters = (Object.keys(ASSET_TYPE_LABEL) as AssetType[]).map((t) => ({
   />
 
   <EditorOverlay
-    v-if="editing"
-    :asset="editing.asset"
-    :version="editing.version"
+    v-if="editingAsset"
+    :asset="editingAsset"
+    :version="editing?.version ?? null"
     @close="editing = null"
     @commit="commitVersion"
   />

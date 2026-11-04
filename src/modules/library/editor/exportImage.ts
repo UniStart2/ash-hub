@@ -89,7 +89,11 @@ export function paintOriented(
   return size;
 }
 
-async function encodeCanvas(canvas: AnyCanvas, mime: string, quality: number): Promise<Blob> {
+export async function encodeCanvasBlob(
+  canvas: AnyCanvas,
+  mime: string,
+  quality: number,
+): Promise<Blob> {
   if ('convertToBlob' in canvas) {
     return await canvas.convertToBlob({ type: mime, quality });
   }
@@ -129,7 +133,7 @@ export async function renderEdit(input: RenderInput): Promise<{ blob: Blob; size
   ctx.filter = cssFilter(input.filter);
   ctx.drawImage(oriented.canvas, crop.x, crop.y, crop.w, crop.h, 0, 0, size.w, size.h);
 
-  const blob = await encodeCanvas(canvas, spec.mime, input.quality);
+  const blob = await encodeCanvasBlob(canvas, spec.mime, input.quality);
   if (blob.type !== spec.mime) throw new Error(`浏览器不支持 ${spec.label} 编码`);
   return { blob, size };
 }

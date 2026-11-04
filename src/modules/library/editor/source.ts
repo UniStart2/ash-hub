@@ -27,6 +27,11 @@ const ACCEPT = {
   },
 };
 
+const IMAGE_ACCEPT = {
+  description: '图片',
+  accept: { 'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.gif'] },
+};
+
 export function kindOf(file: File): SourceKind {
   const [group] = file.type.split('/');
   return group === 'image' || group === 'audio' || group === 'video' ? group : 'other';
@@ -78,4 +83,29 @@ export async function pickFile(): Promise<File | null> {
 export async function pickSource(): Promise<LocalSource | null> {
   const file = await pickFile();
   return file ? sourceFromFile(file) : null;
+}
+
+function pickManyViaInput(): Promise<File[]> {
+  const { promise, resolve } = Promise.withResolvers<File[]>();
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.multiple = true;
+  input.accept = 'image/*';
+  input.addEventListener('change', () => resolve(Array.from(input.files ?? [])), { once: true });
+  input.addEventListener('cancel', () => resolve([]), { once: true });
+  input.click();
+  return promise;
+}
+
+/** 多选图片（精灵表素材）。取消返回空数组。 */
+export async function pickImages(): Promise<File[]> {
+  const picker = (window as unknown as OpenFilePickerWindow).showOpenFilePicker;
+  if (!picker) return await pickManyViaInput();
+  try {
+    const handles = await picker({ multiple: true, types: [IMAGE_ACCEPT] });
+    return await Promise.all(handles.map((handle) => handle.getFile()));
+  } catch (err) {
+    if ((err as Error).name === 'AbortError') return [];
+    return await pickManyViaInput();
+  }
 }

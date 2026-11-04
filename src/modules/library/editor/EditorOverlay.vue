@@ -7,8 +7,10 @@ import { exportName, nextTag } from './naming';
 import { formatSpec, humanSize } from './geometry';
 import { useImageEditor } from './useImageEditor';
 import { mediaUrl } from '../preview/media';
+import { decodeImage } from './exportImage';
 import ImageStage from './ImageStage.vue';
 import EditorControls from './EditorControls.vue';
+import GameExportDialog from './GameExportDialog.vue';
 import { toast } from '../../../composables/useToast';
 
 const props = defineProps<{
@@ -38,6 +40,31 @@ const {
 
 const saving = ref(false);
 const root = ref<HTMLElement | null>(null);
+const showGameExport = ref(false);
+/** 游戏向导出的源图：当前编辑结果（裁切/滤镜已烘焙），由本组件负责回收 */
+const gameImage = ref<ImageBitmap | null>(null);
+
+async function openGameExport() {
+  if (!ready.value) {
+    toast('先载入一张图像', 'warn');
+    return;
+  }
+  try {
+    const rendered = await editor.render();
+    if (!rendered) return;
+    gameImage.value?.close();
+    gameImage.value = await decodeImage(rendered.blob);
+    showGameExport.value = true;
+  } catch (err) {
+    toast((err as Error).message || '无法生成当前图像', 'warn');
+  }
+}
+
+function closeGameExport() {
+  showGameExport.value = false;
+  gameImage.value?.close();
+  gameImage.value = null;
+}
 
 /** 句柄态（会话内刚导出的版本）经 mediaUrl 解析成 blob URL，因此可再次编辑 */
 const sourceUrl = computed(() => (props.version ? mediaUrl(props.version) : null));
@@ -105,6 +132,8 @@ let scrollY = 0;
 let restoreFocus: HTMLElement | null = null;
 
 function onKeydown(e: KeyboardEvent) {
+  // 游戏向导出叠在上面时，Esc 归它：否则会连编辑器一起关掉
+  if (showGameExport.value) return;
   if (e.key === 'Escape') {
     e.preventDefault();
     emit('close');
@@ -203,6 +232,18 @@ onUnmounted(() => {
 
         <div class="mt-auto flex flex-col gap-2 pt-2">
           <button
+            class="w-full px-3 py-1.5 border rounded-sm font-mono text-[10.5px] transition-all"
+            :class="
+              ready
+                ? 'border-cyber-magenta/40 text-cyber-magenta hover:bg-cyber-magenta/10'
+                : 'border-cyber-line text-cyber-dim2 cursor-not-allowed'
+            "
+            :disabled="!ready"
+            @click="openGameExport"
+          >
+            游戏向导出（精灵表 / 瓦片集）
+          </button>
+          <button
             class="w-full px-3 py-2 border rounded-sm font-mono text-[11.5px] transition-all"
             :class="
               ready && !saving
@@ -223,5 +264,13 @@ onUnmounted(() => {
         </div>
       </aside>
     </div>
+
+    <GameExportDialog
+      v-if="showGameExport"
+      :asset="asset"
+      :initial-image="gameImage"
+      @close="closeGameExport"
+      @commit="emit('commit', $event)"
+    />
   </div>
 </template>
