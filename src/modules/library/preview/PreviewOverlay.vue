@@ -8,7 +8,7 @@ import { mediaUrl } from './media';
 import { verifyPickedFile, verifyVersion, type VersionStatus } from '../editor/verify';
 import { pickFile } from '../editor/source';
 import { saveExport } from '../editor/save';
-import { exportName } from '../editor/naming';
+import { exportName, extensionFor } from '../editor/naming';
 import { toast } from '../../../composables/useToast';
 import VersionRail from './VersionRail.vue';
 
@@ -73,6 +73,14 @@ async function recheck(tag: string) {
  * 保存当前版本到本地：走落盘通道（picker 优先 / 下载降级）并计算校验基准。
  * P3.1 不写版本记录——真正需要记录的是 P3.2 的编辑产物。
  */
+// 3D 资产是 glTF + 外部 bin/贴图的多文件集合，单独存一份等于坏文件，故不允许
+const canSave = computed(() => !!mediaSrc.value && props.asset.type !== 'MODEL');
+const saveHint = computed(() => {
+  if (props.asset.type === 'MODEL') return '3D 资源含外部依赖（bin / 贴图），P3 暂不支持单独导出';
+  if (!mediaSrc.value) return '当前版本没有可读取的地址';
+  return '保存到本地';
+});
+
 async function saveCurrent() {
   if (!mediaSrc.value) {
     toast('当前版本没有可读取的地址', 'warn');
@@ -82,7 +90,7 @@ async function saveCurrent() {
     const response = await fetch(mediaSrc.value);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const blob = await response.blob();
-    const ext = blob.type.split('/')[1] || props.activeVersion.format.toLowerCase();
+    const ext = extensionFor(mediaSrc.value, props.activeVersion.format, blob.type);
     const name = exportName(props.asset.name, props.activeTag, ext);
     const saved = await saveExport(blob, name);
     if (saved) toast(`已保存 ${name}`, 'ok');
@@ -352,12 +360,19 @@ onUnmounted(() => {
 
         <div class="mt-auto flex flex-col gap-2">
           <button
-            class="w-full px-3 py-2 border border-cyber-line rounded-sm font-mono text-[11px] text-cyber-dim hover:text-cyber-cyan hover:border-cyber-cyan/50 hover:bg-cyber-cyan/5 transition-all"
-            :disabled="!mediaSrc"
+            class="w-full px-3 py-2 border border-cyber-line rounded-sm font-mono text-[11px] transition-all"
+            :class="
+              canSave
+                ? 'text-cyber-dim hover:text-cyber-cyan hover:border-cyber-cyan/50 hover:bg-cyber-cyan/5'
+                : 'text-cyber-dim2 border-cyber-line/60 cursor-not-allowed'
+            "
+            :disabled="!canSave"
+            :title="saveHint"
             @click="saveCurrent"
           >
             保存当前版本到本地
           </button>
+          <p v-if="!canSave" class="font-mono text-[9.5px] text-cyber-dim2">{{ saveHint }}</p>
           <p class="font-mono text-[9.5px] text-cyber-dim2 tracking-wider">
             {{ asset.projectRefs.length ? `关联项目 ${asset.projectRefs.length}` : '未关联项目' }}
           </p>

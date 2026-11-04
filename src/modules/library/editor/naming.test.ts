@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dedupeName, exportName } from './naming';
+import { dedupeName, exportName, extensionFor } from './naming';
 
 const at = new Date(2026, 10, 4, 20, 51, 30);
 
@@ -31,5 +31,31 @@ describe('dedupeName', () => {
   it('无扩展名时直接追加序号', () => {
     const used = new Set<string>(['atlas']);
     expect(dedupeName('atlas', used)).toBe('atlas-2');
+  });
+});
+
+describe('extensionFor', () => {
+  it('URL 路径扩展名优先（避免 MIME 的 +号后缀泄漏进文件名）', () => {
+    expect(extensionFor('https://x.test/a/DamagedHelmet.gltf', 'GLB', 'model/gltf+json')).toBe(
+      'gltf',
+    );
+  });
+
+  it('带查询串的 URL 仍能取到扩展名', () => {
+    expect(extensionFor('https://x.test/p.png?w=1200', 'PNG', 'image/png')).toBe('png');
+  });
+
+  it('无 URL 时回落到 MIME 白名单', () => {
+    expect(extensionFor(null, 'MP4', 'video/mp4')).toBe('mp4');
+    expect(extensionFor(null, 'WAV', 'audio/wav')).toBe('wav');
+    expect(extensionFor(null, 'GLB', 'model/gltf-binary')).toBe('glb');
+  });
+
+  it('未知 MIME 时回落到声明的 format', () => {
+    expect(extensionFor(null, 'MOV', 'application/octet-stream')).toBe('mov');
+  });
+
+  it('全都没有时给 bin，不产出空扩展名', () => {
+    expect(extensionFor(null, '', 'application/octet-stream')).toBe('bin');
   });
 });

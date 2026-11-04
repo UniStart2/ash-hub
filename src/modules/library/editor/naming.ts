@@ -28,6 +28,39 @@ export function exportName(
   return `${safe}_${sanitize(tag)}_${stamp}.${ext.replace(/^\./, '')}`;
 }
 
+const MIME_EXT: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'audio/mpeg': 'mp3',
+  'audio/wav': 'wav',
+  'audio/ogg': 'ogg',
+  'audio/webm': 'weba',
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+  'model/gltf+json': 'gltf',
+  'model/gltf-binary': 'glb',
+};
+
+/**
+ * 文件扩展名。MIME 子类型不能直接当扩展名——`model/gltf+json` 的 `+json` 是结构化后缀，
+ * 拼进文件名会得到 `x.gltf+json`。优先级：URL 路径 > MIME 白名单 > 声明的 format。
+ */
+export function extensionFor(url: string | null, format: string, mime: string): string {
+  if (url) {
+    try {
+      const matched = /\.([a-z0-9]{2,6})$/i.exec(new URL(url).pathname);
+      if (matched) return matched[1].toLowerCase();
+    } catch {
+      // 非法 URL 忽略，走后面的兜底
+    }
+  }
+  const fromMime = MIME_EXT[mime.split(';')[0].trim().toLowerCase()];
+  if (fromMime) return fromMime;
+  return format.toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';
+}
+
 /**
  * 批量导出同名去重：首次出现原样返回，之后追加 -2、-3。
  * 时间戳已使冲突罕见，此为兜底规则（有单测保证确定性）。
