@@ -73,7 +73,7 @@ src/lib/hash.ts        # 增 patchHash，统一写者
 | AUDIO | 原生 `<audio controls>` + 资产名与格式静态占位块                   | 不做波形                     |
 | MODEL | 类型图标 + 「3D 预览未实现（P2 非目标）」+ 版本 format/size 元数据 | 不请求任何 glTF 资源         |
 
-- **加载失败态**（mock 外链迟早失效，P1 已预判）：`@error` 触发 → 媒体区显示错误码与「打开源地址」链接（`activeVersion.url`），不白屏
+- **加载失败态**（mock 外链迟早失效，P1 已预判）：`@error` 触发 → 媒体区显示错误码与「打开源地址」链接（`activeVersion.locator` 的 `url` 形态），不白屏；句柄/文件名形态显示「本地产物尚无可用地址」
 - 切版本/关闭时：`video`/`audio` 先 `pause()` 并清 `src`，防止后台继续播放
 - 视觉：遮罩 `bg-[rgba(3,4,8,0.86)] + backdrop-blur-sm`，`z-[15000]`（命令面板 10000 之上、右键菜单 20000 之下）；面板 `border-cyber-line` + `bg-cyber-panel`，无新 token
 
