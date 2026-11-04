@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Box, Image as ImageIcon, Music, Search, Star, Video } from 'lucide-vue-next';
 import { MockAssetRepository } from './repository';
 import { MOCK_ASSETS } from './mock';
 import { useAssetLibrary } from './useAssetLibrary';
-import { ASSET_TYPE_LABEL, type Asset, type AssetType } from './types';
+import { ASSET_TYPE_LABEL, type Asset, type AssetType, type AssetVersion } from './types';
 import { usePreview } from './preview/usePreview';
 import PreviewOverlay from './preview/PreviewOverlay.vue';
+import EditorOverlay from './editor/EditorOverlay.vue';
 import EmptyState from '../../components/EmptyState.vue';
 
 // 数据经 Repository 载入；P1 为 mock 实现，真实实现替换时本组件零改动
@@ -24,6 +25,7 @@ const {
   toggleTag,
   toggleFav,
   resetFilters,
+  saveAsset,
 } = lib;
 
 const TYPE_ICONS = {
@@ -53,6 +55,27 @@ const hasFilters = computed(
   () =>
     !!search.value || activeTypes.value.length > 0 || activeTags.value.length > 0 || favOnly.value,
 );
+
+// 编辑器：从预览浮层进入；产物作为同资产的新版本写回，不新增实体
+const editing = ref<{ asset: Asset; version: AssetVersion | null } | null>(null);
+
+function openEditor() {
+  if (!previewAsset.value) return;
+  editing.value = { asset: previewAsset.value, version: previewVersion.value };
+}
+
+async function commitVersion(version: AssetVersion) {
+  const target = editing.value?.asset;
+  if (!target) return;
+  const fresh = allAssets.value.find((a) => a.uuid === target.uuid);
+  if (!fresh) return;
+  const saved = await saveAsset({
+    ...fresh,
+    versions: [version, ...fresh.versions],
+    currentVersion: version.tag,
+  });
+  if (saved) selectPreviewVersion(version.tag);
+}
 
 const typeFilters = (Object.keys(ASSET_TYPE_LABEL) as AssetType[]).map((t) => ({
   type: t,
@@ -329,5 +352,14 @@ const typeFilters = (Object.keys(ASSET_TYPE_LABEL) as AssetType[]).map((t) => ({
     @select-version="selectPreviewVersion"
     @step="stepPreview"
     @toggle-favorite="toggleFav(previewAsset.uuid)"
+    @edit="openEditor"
+  />
+
+  <EditorOverlay
+    v-if="editing"
+    :asset="editing.asset"
+    :version="editing.version"
+    @close="editing = null"
+    @commit="commitVersion"
   />
 </template>

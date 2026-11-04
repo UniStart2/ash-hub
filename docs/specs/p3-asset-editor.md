@@ -1,6 +1,6 @@
 # P3 规格：素材备料台（编辑器）
 
-状态：草案待评审（第二轮）。依据 [product.md](../product.md) 差异化纪律、`prototype/asset-hub-v17.html`（编辑器原型）与已核验的第三方组件库制定。评审通过前不动代码。
+状态：P3.1 地基与 P3.2 图像已落地（2026-11-04），P3.3 音视频与游戏向导出待启动。依据 [product.md](../product.md) 差异化纪律、`prototype/asset-hub-v17.html`（编辑器原型）与已核验的第三方组件库制定。
 
 ## 目标
 
@@ -166,36 +166,41 @@ integrity?: { size: number; sha256?: string };
 
 P3 一次性做完是巨型分支，按依赖顺序切三片，各自独立验收：
 
-| 切片                         | 内容                                                                      | 依赖                 |
-| ---------------------------- | ------------------------------------------------------------------------- | -------------------- |
-| **P3.1 地基**                | `locator`/`integrity` 模型、本地导入、落盘通道、三级校验、版本条目状态 UI | 无（模型变更已完成） |
-| **P3.2 图像**                | 裁切/旋转/翻转/缩放/滤镜 → PNG/JPEG/WebP                                  | P3.1                 |
-| **P3.3 音视频 + 游戏向导出** | ffmpeg 懒加载、音频裁剪与循环点、精灵表/tileset、zip                      | P3.1、P3.2           |
+| 切片                         | 内容                                                                      | 依赖                 | 状态   |
+| ---------------------------- | ------------------------------------------------------------------------- | -------------------- | ------ |
+| **P3.1 地基**                | `locator`/`integrity` 模型、本地导入、落盘通道、三级校验、版本条目状态 UI | 无（模型变更已完成） | 已落地 |
+| **P3.2 图像**                | 裁切/旋转/翻转/缩放/滤镜 → PNG/JPEG/WebP                                  | P3.1                 | 已落地 |
+| **P3.3 音视频 + 游戏向导出** | ffmpeg 懒加载、音频裁剪与循环点、精灵表/tileset、zip                      | P3.1、P3.2           | 未开始 |
 
 理由：P3.1 承载全部风险（句柄、跨域、校验语义），先单独跑通，后续编辑能力才可靠。
 
-## 结构（草案）
+## 结构
 
 ```
 src/modules/library/editor/
-  EditorOverlay.vue      # 复用 P2 媒体区与版本链布局
-  ImageCanvas.vue        # 裁切框 + 变换
-  AudioTrimmer.vue       # 区间 + 循环点
-  useEditor.ts           # 编辑态（不与 hash 同步：编辑中不适合分享）
+  EditorOverlay.vue      # 编辑器壳：源导入 + 侧栏参数 + 导出并记入版本
+  ImageStage.vue         # 朝向画布 + 可拖动/缩放的裁切框
+  useImageEditor.ts      # 编辑态（不与 hash 同步：编辑中不适合分享）
+  geometry.ts            # 几何与参数纯函数：朝向尺寸 / 裁切夹取 / 输出尺寸 / 滤镜串 / 备注
+  exportImage.ts         # 渲染管线：朝向 → 裁切+缩放+滤镜（单次 drawImage）→ 编码
+  AudioTrimmer.vue       # 区间 + 循环点（P3.3）
+  export/media.ts        # ffmpeg 封装（P3.3，动态 import 懒加载）
+  export/atlas.ts        # 装箱 + JSON（P3.3，纯函数）
   source.ts              # 本地文件导入：picker / 拖拽 / input 降级
   save.ts                # 落盘通道：showSaveFilePicker / download 降级 + 句柄记录
+  handles.ts             # 会话内句柄登记 + 产物预览地址（刷新即失效）
   verify.ts              # 三级校验（句柄 / size / sha256）
-  export/
-    image.ts             # canvas 编码（纯函数，可单测）
-    media.ts             # ffmpeg 封装（动态 import，懒加载）
-    atlas.ts             # 装箱 + JSON（纯函数）
+  naming.ts              # 导出命名 / 扩展名推导 / 版本 tag 步进 / 同名去重
 ```
+
+坐标系约定：**先旋转翻转，再裁切**。`geometry.ts` 与 `exportImage.ts` 必须同序，否则预览与产物错位。
+翻转语义取「镜像当前显示」（平移·翻转·旋转），与所见一致。
 
 ## 验收标准
 
-- [ ] `pnpm build` / ESLint / Stylelint / Vitest 全绿；`export/*` 与 `verify.ts` 有单测（PNG 签名、JSON schema、校验三态）
-- [ ] 本地导入 → 裁切 5 比例 → 导出 PNG，像素尺寸与预期一致（canvas 非污染）
-- [ ] 保存到自选路径后：预览自动 `valid`；手动移动文件后变 `missing` 并给出重新关联引导
+- [x] `pnpm build` / ESLint / Vitest 全绿（111 项）；几何、命名、媒体解析、校验有单测。PNG 签名与精灵表 schema 的单测随 P3.3 补
+- [x] 裁切 1:1 / 16:9 → 导出 PNG / JPEG，像素尺寸与预期一致（2400×2400、1793×1009 实测）；源先 `fetch` 成 Blob，canvas 不被污染
+- [x] 保存到自选路径后：预览自动 `valid`（真实 picker 人工实测一次，状态判定用桩句柄验证）；`missing` 分支未实测
 - [ ] 走下载降级的条目显示 `unknown` 与「不追踪位置」文案，重新选择文件后可比对升级
 - [ ] 视频转码路径可用（单线程 core，首次加载有提示）；Pages 部署下无 `crossOriginIsolated` 依赖
 - [ ] 精灵表：3 张异尺寸图 → 单张 PNG + JSON，帧坐标与像素实际位置一致

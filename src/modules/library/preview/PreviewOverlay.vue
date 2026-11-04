@@ -27,6 +27,7 @@ const emit = defineEmits<{
   'select-version': [tag: string];
   step: [dir: -1 | 1];
   'toggle-favorite': [];
+  edit: [];
 }>();
 
 const root = ref<HTMLElement | null>(null);
@@ -58,6 +59,13 @@ async function refreshStatuses() {
 onMounted(() => {
   void refreshStatuses();
 });
+
+// 编辑产物写入后版本链会新增条目：不刷新就会一直显示「未校验」，
+// 而句柄态其实当场就能判 valid
+watch(
+  () => props.versions,
+  () => void refreshStatuses(),
+);
 
 /** 重新选择文件校验：比对文件名与 size/sha256，结果只用 toast 反馈，不改版本记录 */
 async function recheck(tag: string) {
@@ -359,6 +367,14 @@ onUnmounted(() => {
         </section>
 
         <div class="mt-auto flex flex-col gap-2">
+          <button
+            v-if="asset.type === 'IMAGE'"
+            class="w-full px-3 py-2 border border-cyber-magenta/40 text-cyber-magenta rounded-sm font-mono text-[11.5px] hover:bg-cyber-magenta/10 hover:border-cyber-magenta/70 transition-all"
+            title="在本机编辑图像并写入新版本"
+            @click="emit('edit')"
+          >
+            编辑图像
+          </button>
           <button
             class="w-full px-3 py-2 border border-cyber-line rounded-sm font-mono text-[11px] transition-all"
             :class="

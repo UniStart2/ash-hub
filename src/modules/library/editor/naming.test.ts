@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dedupeName, exportName, extensionFor } from './naming';
+import { dedupeName, exportName, extensionFor, nextTag } from './naming';
 
 const at = new Date(2026, 10, 4, 20, 51, 30);
 
@@ -31,6 +31,21 @@ describe('dedupeName', () => {
   it('无扩展名时直接追加序号', () => {
     const used = new Set<string>(['atlas']);
     expect(dedupeName('atlas', used)).toBe('atlas-2');
+  });
+});
+
+describe('nextTag', () => {
+  it('在最高 minor 上递增', () => {
+    expect(nextTag(['v1.0', 'v2.0', 'v1.11'])).toBe('v2.1');
+    expect(nextTag(['v2.3'])).toBe('v2.4');
+  });
+
+  it('空列表从 v1.0 起', () => {
+    expect(nextTag([])).toBe('v1.0');
+  });
+
+  it('忽略非 vMAJOR.MINOR 形态', () => {
+    expect(nextTag(['draft', 'v1', 'v1.0.2', 'v3.1'])).toBe('v3.2');
   });
 });
 

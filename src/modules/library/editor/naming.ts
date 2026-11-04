@@ -28,6 +28,25 @@ export function exportName(
   return `${safe}_${sanitize(tag)}_${stamp}.${ext.replace(/^\./, '')}`;
 }
 
+/**
+ * 新版本 tag：在现有最高的 `vMAJOR.MINOR` 上递增 minor（v2.0 → v2.1）。
+ * P3 的编辑产物只升 minor——major 留给「破坏性重制」，没有该语义时不乱跳。
+ * 无可用形态时从 v1.0 起。
+ */
+export function nextTag(tags: string[]): string {
+  let best: { major: number; minor: number } | null = null;
+  for (const tag of tags) {
+    const matched = /^v(\d+)\.(\d+)$/.exec(tag.trim());
+    if (!matched) continue;
+    const major = Number(matched[1]);
+    const minor = Number(matched[2]);
+    if (!best || major > best.major || (major === best.major && minor > best.minor)) {
+      best = { major, minor };
+    }
+  }
+  return best ? `v${best.major}.${best.minor + 1}` : 'v1.0';
+}
+
 const MIME_EXT: Record<string, string> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',

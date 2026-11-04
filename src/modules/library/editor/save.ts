@@ -1,6 +1,6 @@
 import type { AssetIntegrity, AssetLocator } from '../types';
 import { buildIntegrity } from './integrity';
-import { rememberHandle } from './handles';
+import { rememberHandle, rememberPreviewUrl } from './handles';
 
 // 落盘通道（docs/specs/p3-asset-editor.md「产物、落盘与校验」）：
 // Chromium 用 showSaveFilePicker 拿到句柄 → 可自动校验；
@@ -50,6 +50,8 @@ export async function saveExport(blob: Blob, suggestedName: string): Promise<Sav
       await writable.close();
       const id = crypto.randomUUID();
       rememberHandle(id, handle);
+      // 同一会话内让新版本立刻可预览；地址与句柄同生命周期
+      rememberPreviewUrl(id, blob);
       return { locator: { kind: 'handle', id }, integrity };
     } catch (err) {
       if ((err as Error).name === 'AbortError') return null;

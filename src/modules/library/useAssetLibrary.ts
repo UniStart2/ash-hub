@@ -3,6 +3,7 @@ import type { Asset, AssetType } from './types';
 import type { AssetRepository } from './repository';
 import { filterAssets } from './filters';
 import { readJson, STORAGE_KEYS } from '../../lib/storage';
+import { toPlain } from '../../lib/plain';
 
 /**
  * 资产库列表状态：搜索 / 类型与标签筛选 / 收藏。
@@ -66,6 +67,21 @@ export function useAssetLibrary(repo: AssetRepository) {
     favOnly.value = false;
   }
 
+  /**
+   * 写回资产并同步内存列表。仓储 put 为 upsert（rev 自增），
+   * 冲突分支在本地实现中不会出现，远程实现启用后在此接冲突策略。
+   */
+  async function saveAsset(asset: Asset): Promise<Asset | null> {
+    // 列表里的资产是响应式代理，仓储的 structuredClone 无法克隆 Proxy
+    const result = await repo.put(toPlain(asset));
+    // PutResult 的冲突分支不带 ok 字段，用 in 判别而不是真值判断
+    if ('conflict' in result) return null;
+    const index = assets.value.findIndex((a) => a.uuid === result.asset.uuid);
+    if (index > -1) assets.value[index] = result.asset;
+    else assets.value.unshift(result.asset);
+    return result.asset;
+  }
+
   return {
     assets,
     loaded,
@@ -80,5 +96,6 @@ export function useAssetLibrary(repo: AssetRepository) {
     toggleTag,
     toggleFav,
     resetFilters,
+    saveAsset,
   };
 }
