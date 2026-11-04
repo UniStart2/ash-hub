@@ -48,4 +48,6 @@ docs/       # 专项文档
 
 ## License
 
-站点数据仅供导航索引，素材许可以各原站标注为准。
+代码以 [Apache-2.0](LICENSE) 授权，版权与第三方组件说明见 [NOTICE](NOTICE)。第三方依赖各自保留原始许可证；引入跨许可组件（如 GPL-3.0 的 `ffmpeg.wasm`）时逐项登记于 `THIRD-PARTY-NOTICES.md`。
+
+素材站点目录仅作导航索引，各站点素材许可以其原始站点声明为准。
