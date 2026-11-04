@@ -5,6 +5,11 @@ import { ASSET_TYPE_LABEL, type Asset, type AssetVersion } from '../types';
 import { LICENSE_LABEL } from '../../../data/labels';
 import type { License } from '../../../types';
 import { mediaUrl } from './media';
+import { verifyPickedFile, verifyVersion, type VersionStatus } from '../editor/verify';
+import { pickFile } from '../editor/source';
+import { saveExport } from '../editor/save';
+import { exportName } from '../editor/naming';
+import { toast } from '../../../composables/useToast';
 import VersionRail from './VersionRail.vue';
 
 const props = defineProps<{
@@ -39,6 +44,52 @@ watch(mediaSrc, () => {
   mediaEl.value?.pause();
   mediaError.value = false;
 });
+
+// 版本有效性（惰性：打开浮层时校验一次，不轮询）
+const statuses = ref<Record<string, VersionStatus>>({});
+
+async function refreshStatuses() {
+  const entries = await Promise.all(
+    props.versions.map(async (v) => [v.tag, await verifyVersion(v)] as const),
+  );
+  statuses.value = Object.fromEntries(entries);
+}
+
+onMounted(() => {
+  void refreshStatuses();
+});
+
+/** 重新选择文件校验：比对文件名与 size/sha256，结果只用 toast 反馈，不改版本记录 */
+async function recheck(tag: string) {
+  const version = props.versions.find((v) => v.tag === tag);
+  if (!version) return;
+  const file = await pickFile();
+  if (!file) return;
+  const ok = await verifyPickedFile(version, file);
+  toast(ok ? `${tag} 校验通过` : `${tag} 与记录不符（名称或内容已变更）`, ok ? 'ok' : 'warn');
+}
+
+/**
+ * 保存当前版本到本地：走落盘通道（picker 优先 / 下载降级）并计算校验基准。
+ * P3.1 不写版本记录——真正需要记录的是 P3.2 的编辑产物。
+ */
+async function saveCurrent() {
+  if (!mediaSrc.value) {
+    toast('当前版本没有可读取的地址', 'warn');
+    return;
+  }
+  try {
+    const response = await fetch(mediaSrc.value);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const blob = await response.blob();
+    const ext = blob.type.split('/')[1] || props.activeVersion.format.toLowerCase();
+    const name = exportName(props.asset.name, props.activeTag, ext);
+    const saved = await saveExport(blob, name);
+    if (saved) toast(`已保存 ${name}`, 'ok');
+  } catch {
+    toast('无法读取资源（跨域或网络失败）', 'warn');
+  }
+}
 
 let scrollY = 0;
 let restoreFocus: HTMLElement | null = null;
@@ -227,7 +278,9 @@ onUnmounted(() => {
         <VersionRail
           :versions="versions"
           :active-tag="activeTag"
+          :statuses="statuses"
           @select="emit('select-version', $event)"
+          @recheck="recheck"
         />
 
         <!-- 溯源护照 -->
@@ -297,9 +350,18 @@ onUnmounted(() => {
           </dl>
         </section>
 
-        <p class="mt-auto font-mono text-[9.5px] text-cyber-dim2 tracking-wider">
-          {{ asset.projectRefs.length ? `关联项目 ${asset.projectRefs.length}` : '未关联项目' }}
-        </p>
+        <div class="mt-auto flex flex-col gap-2">
+          <button
+            class="w-full px-3 py-2 border border-cyber-line rounded-sm font-mono text-[11px] text-cyber-dim hover:text-cyber-cyan hover:border-cyber-cyan/50 hover:bg-cyber-cyan/5 transition-all"
+            :disabled="!mediaSrc"
+            @click="saveCurrent"
+          >
+            保存当前版本到本地
+          </button>
+          <p class="font-mono text-[9.5px] text-cyber-dim2 tracking-wider">
+            {{ asset.projectRefs.length ? `关联项目 ${asset.projectRefs.length}` : '未关联项目' }}
+          </p>
+        </div>
       </aside>
     </div>
   </div>
