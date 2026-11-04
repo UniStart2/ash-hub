@@ -6,6 +6,7 @@ import { mediaUrl } from '../preview/media';
 import { exportName, nextTag } from './naming';
 import { saveExport } from './save';
 import { pickFile } from './source';
+import { onCoreProgress } from './coreLoader';
 import { FFMPEG_PAYLOAD_HINT, isFfmpegReady, loadFfmpeg } from './ffmpeg';
 import { humanSize } from './geometry';
 import AudioTrimPanel from './AudioTrimPanel.vue';
@@ -22,6 +23,13 @@ const sourceName = ref('');
 const loading = ref(true);
 const saving = ref(false);
 const engineReady = ref(isFfmpegReady());
+const engineLoading = ref(false);
+const engineRatio = ref(0);
+const engineLoaded = ref(0);
+const engineTotal = ref(0);
+const engineFromCache = ref(false);
+
+const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1);
 
 const isAudio = computed(() => props.asset.type === 'AUDIO');
 
@@ -95,12 +103,19 @@ async function onExport(payload: MediaPayload) {
   }
 }
 
-/** 导出前先确认引擎可用：首次会下载 31 MB，给用户一个明确的等待理由 */
+/** 导出前先确认引擎可用：首次会下载 32 MB，给用户一个明确的等待理由与进度 */
 async function prepareEngine() {
-  if (engineReady.value) return;
-  toast(`正在加载转码引擎（${FFMPEG_PAYLOAD_HINT}）`, 'info');
-  await loadFfmpeg();
-  engineReady.value = true;
+  if (engineReady.value || engineLoading.value) return;
+  engineLoading.value = true;
+  try {
+    toast(`正在加载转码引擎（${FFMPEG_PAYLOAD_HINT}）`, 'info');
+    await loadFfmpeg();
+    engineReady.value = true;
+  } catch (err) {
+    toast((err as Error).message || '引擎加载失败', 'warn');
+  } finally {
+    engineLoading.value = false;
+  }
 }
 
 let scrollY = 0;
@@ -113,7 +128,17 @@ function onKeydown(e: KeyboardEvent) {
   }
 }
 
+let unsubscribeProgress: (() => void) | null = null;
+
 onMounted(async () => {
+  // 预加载按钮与面板内导出共用同一条下载：订阅模块级进度，两个入口都看得到
+  unsubscribeProgress = onCoreProgress((state) => {
+    engineRatio.value = state.ratio;
+    engineLoaded.value = state.loaded;
+    engineTotal.value = state.total;
+    engineFromCache.value = state.fromCache;
+    if (state.done) engineReady.value = true;
+  });
   scrollY = window.scrollY;
   document.body.style.overflow = 'hidden';
   restoreFocus = document.activeElement as HTMLElement | null;
@@ -123,6 +148,7 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+  unsubscribeProgress?.();
   document.body.style.overflow = '';
   window.scrollTo(0, scrollY);
   window.removeEventListener('keydown', onKeydown);
@@ -194,8 +220,21 @@ onUnmounted(() => {
         <p :class="engineReady ? 'text-cyber-lime' : 'text-cyber-amber'">
           {{ engineReady ? '已就绪' : FFMPEG_PAYLOAD_HINT }}
         </p>
+        <div v-if="!engineReady && (engineLoading || engineRatio > 0)" class="flex flex-col gap-1">
+          <div class="h-1 overflow-hidden rounded-sm bg-cyber-line">
+            <div
+              class="h-full bg-cyber-cyan transition-[width] duration-200"
+              :style="{ width: `${Math.round(engineRatio * 100)}%` }"
+            ></div>
+          </div>
+          <p class="text-[9.5px] text-cyber-dim2" data-testid="engine-progress">
+            <template v-if="engineFromCache">缓存命中 · {{ mb(engineTotal) }} MB</template>
+            <template v-else>{{ mb(engineLoaded) }} / {{ mb(engineTotal) }} MB</template>
+            · {{ Math.round(engineRatio * 100) }}%
+          </p>
+        </div>
         <button v-if="!engineReady" class="chip text-center" @click="prepareEngine">
-          现在预加载
+          {{ engineLoading ? '加载中…' : '现在预加载' }}
         </button>
 
         <div class="section-title mt-2"><span>源</span><i></i></div>

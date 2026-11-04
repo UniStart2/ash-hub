@@ -90,4 +90,13 @@ push 到 `main` 由 `.github/workflows/deploy.yml` 自动构建并双路部署�
 
 实现要点：GitHub Pages 挂在子路径，构建时注入 `VITE_BASE=/<repo>/`；Cloudflare 在根路径，`base=/`。两份产物由 matrix 分别构建，不可复用。Cloudflare 侧采用 Workers Static Assets（平台现行方向），纯静态托管，无 Worker 脚本。
 
+### 转码引擎的首次加载
+
+音视频转码引擎（`ffmpeg-core.wasm`，约 32 MB）不在主 bundle 里，只在用户首次转码时按需下载：
+
+- 面板进度条按字节实时上报，可提前点「现在预加载」选择合适时机
+- 下载完成写入 **Cache Storage**（`ash-hub-ffmpeg-core@<core 版本>`）；同一浏览器再次访问直接命中，不再走网络。升级 core 版本时缓存名随之变化，不会读到旧 wasm
+- 冷启动耗时取决于带宽（32 MB ≈ 1 Mbps 下约 4 分钟，10 Mbps 下约 30 秒）；产物与缓存同在浏览器侧，无服务端依赖
+- 缓存写满或隐私模式导致 Cache API 不可用时自动退回纯网络路径，功能不受影响
+
 Worker 名（`asset-hub`）与包名（`ash-hub`）**故意不一致**：前者是已上线的身份标识，改名等于新起一个 Worker、旧地址继续供旧内容。要改属于发布变更，需人工决策，不是「命名统一」的顺手活。

@@ -11,9 +11,10 @@ import { FFmpeg } from '@ffmpeg/ffmpeg';
 import coreURL from '@ffmpeg/core?url';
 import wasmURL from '@ffmpeg/core/wasm?url';
 import classWorkerURL from '@ffmpeg/ffmpeg/worker?worker&url';
+import { emitCoreProgress, loadCoreWasm } from './coreLoader';
 
-/** 首次加载要下载的体积（wasm 约 31 MB），UI 必须提前告知 */
-export const FFMPEG_PAYLOAD_HINT = '首次使用需下载约 31 MB 转码引擎';
+/** 首次加载要下载的体积（wasm 约 32 MB），UI 必须提前告知 */
+export const FFMPEG_PAYLOAD_HINT = '首次使用需下载约 32 MB 转码引擎';
 
 let instance: FFmpeg | null = null;
 let pending: Promise<FFmpeg> | null = null;
@@ -36,8 +37,26 @@ export async function loadFfmpeg(): Promise<FFmpeg> {
   pending = (async () => {
     const ffmpeg = new FFmpeg();
     ffmpeg.on('log', ({ type, message }) => remember(type, message));
-    await ffmpeg.load({ coreURL, wasmURL, classWorkerURL });
+
+    // 自己取 wasm：能上报进度，也能进 Cache Storage。
+    // 交给 core 的是 blob: 地址，worker 读它等同于读同源资源，许可边界不变。
+    const { blob: wasmBlob, fromCache } = await loadCoreWasm(wasmURL);
+    const localWasmUrl = URL.createObjectURL(wasmBlob);
+    try {
+      await ffmpeg.load({ coreURL, wasmURL: localWasmUrl, classWorkerURL });
+    } finally {
+      // 实例化已完成，wasm 已进内存；回收句柄避免长期占着 Blob URL
+      URL.revokeObjectURL(localWasmUrl);
+    }
+
     instance = ffmpeg;
+    emitCoreProgress({
+      loaded: wasmBlob.size,
+      total: wasmBlob.size,
+      ratio: 1,
+      fromCache,
+      done: true,
+    });
     return ffmpeg;
   })();
 

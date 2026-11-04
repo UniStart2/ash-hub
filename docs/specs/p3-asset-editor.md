@@ -16,18 +16,18 @@
 
 ## 第三方组件（已核验 npm，2026-11）
 
-| 用途          | 包                                | 版本              | 许可证                     | 体积                                 | 结论                       |
-| ------------- | --------------------------------- | ----------------- | -------------------------- | ------------------------------------ | -------------------------- |
-| 视频/音频转码 | `@ffmpeg/ffmpeg` + `@ffmpeg/core` | 0.12.15 / 0.12.10 | MIT / **GPL-2.0-or-later** | 72 KB / 64.7 MB 解包（wasm 32.2 MB） | **已引入**，单线程 core    |
-| zip 打包      | `fflate`                          | 0.8.3             | MIT                        | 797 KB                               | 采用（比 jszip 小且纯 TS） |
-| 精灵表装箱    | `maxrects-packer`                 | 3.0.0             | MIT                        | 392 KB                               | 采用                       |
-| WAV 编码      | `audiobuffer-to-wav`              | 1.0.0             | MIT                        | 小                                   | 采用（替代自写 RIFF）      |
+| 用途          | 包                                | 版本              | 许可证                     | 体积                         | 结论                       |
+| ------------- | --------------------------------- | ----------------- | -------------------------- | ---------------------------- | -------------------------- |
+| 视频/音频转码 | `@ffmpeg/ffmpeg` + `@ffmpeg/core` | 0.12.15 / 0.12.10 | MIT / **GPL-2.0-or-later** | wasm 32.2 MB，运行时独立加载 | **已引入**，单线程 core    |
+| zip 打包      | `fflate`                          | 0.8.3             | MIT                        | 797 KB                       | 采用（比 jszip 小且纯 TS） |
+| 精灵表装箱    | `maxrects-packer`                 | 3.0.0             | MIT                        | 392 KB                       | 采用                       |
+| WAV 编码      | `audiobuffer-to-wav`              | 1.0.0             | MIT                        | 小                           | 采用（替代自写 RIFF）      |
 
 许可证处置（GPL 组件）：
 
 - 我们择 **GPL-3.0**（`or-later` 才允许；GPL-2.0-**only** 与 Apache-2.0 不兼容）
 - 定位为**聚合**而非链接：经 ffmpeg.wasm 公开 API 在运行时调用独立 wasm，不编入我们的模块图
-- 仓库根 `THIRD-PARTY-NOTICES.md` 收录 GPL-3.0 全文与组件来源、构建参数；README 标明「本项目代码 X 许可，内置 ffmpeg.wasm 为 GPL-3.0 组件」
+- 履行细节（全文、来源、构建参数、README 声明）见 `THIRD-PARTY-NOTICES.md`，此处不复述
 - 本项目主许可：**Apache-2.0**（与 GPL-3.0 兼容，含显式专利授权）；不采用 GPL-2.0-only
 
 部署约束：GitHub Pages 不支持自定义响应头 → 拿不到 `crossOriginIsolated` → **只能单线程 core**，`core-mt` 排除。wasm 首次使用时动态加载并缓存。
@@ -195,6 +195,7 @@ src/modules/library/editor/
   WaveformStrip.vue      # 峰值波形与可拖拽区间端点
   audio.ts / video.ts    # ffmpeg argv 与区间夹取（纯函数）
   ffmpeg.ts              # 懒加载单例 + 转码执行（独立 wasm，不进 bundle）
+  coreLoader.ts          # wasm 流式下载 + 进度广播 + Cache Storage 复用
   source.ts              # 本地文件导入：picker / 拖拽 / input 降级
   save.ts                # 落盘通道：showSaveFilePicker / download 降级 + 句柄记录
   handles.ts             # 会话内句柄登记 + 产物预览地址（刷新即失效）
@@ -207,13 +208,13 @@ src/modules/library/editor/
 
 ## 验收标准
 
-- [x] `pnpm build` / ESLint / Vitest 全绿（111 项）；几何、命名、媒体解析、校验有单测。PNG 签名与精灵表 schema 的单测随 P3.3 补
+- [x] `pnpm build` / ESLint / Vitest 全绿（153 项）；几何、命名、媒体解析、校验、wasm 取用均有单测
 - [x] 裁切 1:1 / 16:9 → 导出 PNG / JPEG，像素尺寸与预期一致（2400×2400、1793×1009 实测）；源先 `fetch` 成 Blob，canvas 不被污染
 - [x] 保存到自选路径后：预览自动 `valid`（真实 picker 人工实测一次，状态判定用桩句柄验证）；`missing` 分支未实测
 - [ ] 走下载降级的条目显示 `unknown` 与「不追踪位置」文案，重新选择文件后可比对升级
-- [x] 视频转码可用（单线程 core，首次转码前显示 31 MB 提示）；构建产物中 wasm 为独立资源，无 `crossOriginIsolated` 依赖
+- [x] 视频转码可用（单线程 core）；wasm 为独立资源，下载进度按字节上报，二次进站命中 Cache Storage
 - [x] 精灵表：3 张异尺寸图 → 单张 PNG + JSON（zip），帧坐标经像素取色反查与真实落点一致；瓦片集 JSON 的列/行/坐标与图片尺寸吻合
-- [x] 第三方许可：`THIRD-PARTY-NOTICES.md` 登记全部依赖，GPL-3.0 全文在 `LICENSES/GPL-3.0.txt`，含对应源代码与单线程构建参数
+- [x] 第三方许可已登记（`THIRD-PARTY-NOTICES.md` + `LICENSES/GPL-3.0.txt`，含来源与构建参数）
 - [ ] 评审确认无多轨、无 3D 编辑、无图层系统混入
 
 ## 已决议项（第二轮）
