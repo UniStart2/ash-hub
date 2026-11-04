@@ -28,6 +28,7 @@ const emit = defineEmits<{
   step: [dir: -1 | 1];
   'toggle-favorite': [];
   edit: [];
+  process: [];
 }>();
 
 const root = ref<HTMLElement | null>(null);
@@ -389,6 +390,14 @@ onUnmounted(() => {
             @click="emit('edit')"
           >
             编辑图像
+          </button>
+          <button
+            v-if="asset.type === 'AUDIO' || asset.type === 'VIDEO'"
+            class="w-full px-3 py-2 border border-cyber-magenta/40 text-cyber-magenta rounded-sm font-mono text-[11.5px] hover:bg-cyber-magenta/10 hover:border-cyber-magenta/70 transition-all"
+            title="裁剪 / 转码并写入新版本"
+            @click="emit('process')"
+          >
+            {{ asset.type === 'AUDIO' ? '裁剪音频' : '裁剪视频' }}
           </button>
           <button
             class="w-full px-3 py-2 border border-cyber-line rounded-sm font-mono text-[11px] transition-all"

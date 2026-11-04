@@ -8,6 +8,7 @@ import { ASSET_TYPE_LABEL, type Asset, type AssetType, type AssetVersion } from 
 import { usePreview } from './preview/usePreview';
 import PreviewOverlay from './preview/PreviewOverlay.vue';
 import EditorOverlay from './editor/EditorOverlay.vue';
+import MediaToolDialog from './editor/MediaToolDialog.vue';
 import EmptyState from '../../components/EmptyState.vue';
 
 // 数据经 Repository 载入；P1 为 mock 实现，真实实现替换时本组件零改动
@@ -70,8 +71,21 @@ function openEditor() {
   editing.value = { uuid: previewAsset.value.uuid, version: previewVersion.value };
 }
 
-async function commitVersion(version: AssetVersion) {
-  const fresh = editingAsset.value;
+// 音视频裁剪：与图像编辑器同构，产物同样写回同一资产的新版本
+const processing = ref<{ uuid: string; version: AssetVersion | null } | null>(null);
+
+const processingAsset = computed(() => {
+  const uuid = processing.value?.uuid;
+  return uuid ? (allAssets.value.find((a) => a.uuid === uuid) ?? null) : null;
+});
+
+function openProcessing() {
+  if (!previewAsset.value) return;
+  processing.value = { uuid: previewAsset.value.uuid, version: previewVersion.value };
+}
+
+async function commitVersionFor(uuid: string | undefined, version: AssetVersion) {
+  const fresh = uuid ? allAssets.value.find((a) => a.uuid === uuid) : null;
   if (!fresh) return;
   const saved = await saveAsset({
     ...fresh,
@@ -357,6 +371,7 @@ const typeFilters = (Object.keys(ASSET_TYPE_LABEL) as AssetType[]).map((t) => ({
     @step="stepPreview"
     @toggle-favorite="toggleFav(previewAsset.uuid)"
     @edit="openEditor"
+    @process="openProcessing"
   />
 
   <EditorOverlay
@@ -364,6 +379,14 @@ const typeFilters = (Object.keys(ASSET_TYPE_LABEL) as AssetType[]).map((t) => ({
     :asset="editingAsset"
     :version="editing?.version ?? null"
     @close="editing = null"
-    @commit="commitVersion"
+    @commit="commitVersionFor(editing?.uuid, $event)"
+  />
+
+  <MediaToolDialog
+    v-if="processingAsset"
+    :asset="processingAsset"
+    :version="processing?.version ?? null"
+    @close="processing = null"
+    @commit="commitVersionFor(processing?.uuid, $event)"
   />
 </template>

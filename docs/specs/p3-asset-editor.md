@@ -1,6 +1,6 @@
 # P3 规格：素材备料台（编辑器）
 
-状态：P3.1 地基、P3.2 图像、P3.3a 游戏向导出已落地（2026-11-04），P3.3b 音视频转码待启动。依据 [product.md](../product.md) 差异化纪律、`prototype/asset-hub-v17.html`（编辑器原型）与已核验的第三方组件库制定。
+状态：P3 全部三个切片已落地（2026-11-04）。依据 [product.md](../product.md) 差异化纪律、`prototype/asset-hub-v17.html`（编辑器原型）与已核验的第三方组件库制定。
 
 ## 目标
 
@@ -16,12 +16,12 @@
 
 ## 第三方组件（已核验 npm，2026-11）
 
-| 用途          | 包                                | 版本              | 许可证                     | 体积                 | 结论                       |
-| ------------- | --------------------------------- | ----------------- | -------------------------- | -------------------- | -------------------------- |
-| 视频/音频转码 | `@ffmpeg/ffmpeg` + `@ffmpeg/core` | 0.12.15 / 0.12.10 | MIT / **GPL-2.0-or-later** | 72 KB / 64.7 MB 解包 | 采用，**必须单线程 core**  |
-| zip 打包      | `fflate`                          | 0.8.3             | MIT                        | 797 KB               | 采用（比 jszip 小且纯 TS） |
-| 精灵表装箱    | `maxrects-packer`                 | 3.0.0             | MIT                        | 392 KB               | 采用                       |
-| WAV 编码      | `audiobuffer-to-wav`              | 1.0.0             | MIT                        | 小                   | 采用（替代自写 RIFF）      |
+| 用途          | 包                                | 版本              | 许可证                     | 体积                                 | 结论                       |
+| ------------- | --------------------------------- | ----------------- | -------------------------- | ------------------------------------ | -------------------------- |
+| 视频/音频转码 | `@ffmpeg/ffmpeg` + `@ffmpeg/core` | 0.12.15 / 0.12.10 | MIT / **GPL-2.0-or-later** | 72 KB / 64.7 MB 解包（wasm 32.2 MB） | **已引入**，单线程 core    |
+| zip 打包      | `fflate`                          | 0.8.3             | MIT                        | 797 KB                               | 采用（比 jszip 小且纯 TS） |
+| 精灵表装箱    | `maxrects-packer`                 | 3.0.0             | MIT                        | 392 KB                               | 采用                       |
+| WAV 编码      | `audiobuffer-to-wav`              | 1.0.0             | MIT                        | 小                                   | 采用（替代自写 RIFF）      |
 
 许可证处置（GPL 组件）：
 
@@ -189,8 +189,12 @@ src/modules/library/editor/
   atlasRender.ts         # 图集绘制与编码（关闭平滑，像素不重采样）
   tileset.ts             # 瓦片切分 + @1 tileset JSON（纯函数）
   package.ts             # fflate 打包 zip（同名条目直接报错）
-  AudioTrimmer.vue       # 区间 + 循环点（P3.3b）
-  media.ts               # ffmpeg 封装（P3.3b，动态 import 懒加载）
+  MediaToolDialog.vue    # 音视频处理外壳：源载入 + 落盘 + 写版本
+  AudioTrimPanel.vue     # 波形 + 区间 + 音量/淡入淡出 + 循环点 + 格式
+  VideoTrimPanel.vue     # 视频预览 + 区间 + 转码 + 封面帧
+  WaveformStrip.vue      # 峰值波形与可拖拽区间端点
+  audio.ts / video.ts    # ffmpeg argv 与区间夹取（纯函数）
+  ffmpeg.ts              # 懒加载单例 + 转码执行（独立 wasm，不进 bundle）
   source.ts              # 本地文件导入：picker / 拖拽 / input 降级
   save.ts                # 落盘通道：showSaveFilePicker / download 降级 + 句柄记录
   handles.ts             # 会话内句柄登记 + 产物预览地址（刷新即失效）
@@ -207,9 +211,9 @@ src/modules/library/editor/
 - [x] 裁切 1:1 / 16:9 → 导出 PNG / JPEG，像素尺寸与预期一致（2400×2400、1793×1009 实测）；源先 `fetch` 成 Blob，canvas 不被污染
 - [x] 保存到自选路径后：预览自动 `valid`（真实 picker 人工实测一次，状态判定用桩句柄验证）；`missing` 分支未实测
 - [ ] 走下载降级的条目显示 `unknown` 与「不追踪位置」文案，重新选择文件后可比对升级
-- [ ] （P3.3b）视频转码路径可用（单线程 core，首次加载有提示）；Pages 部署下无 `crossOriginIsolated` 依赖
+- [x] 视频转码可用（单线程 core，首次转码前显示 31 MB 提示）；构建产物中 wasm 为独立资源，无 `crossOriginIsolated` 依赖
 - [x] 精灵表：3 张异尺寸图 → 单张 PNG + JSON（zip），帧坐标经像素取色反查与真实落点一致；瓦片集 JSON 的列/行/坐标与图片尺寸吻合
-- [x] 第三方许可：`THIRD-PARTY-NOTICES.md` 已建并登记 MIT/ISC 依赖；GPL-3.0 全文随 P3.3b 的 ffmpeg 引入补齐
+- [x] 第三方许可：`THIRD-PARTY-NOTICES.md` 登记全部依赖，GPL-3.0 全文在 `LICENSES/GPL-3.0.txt`，含对应源代码与单线程构建参数
 - [ ] 评审确认无多轨、无 3D 编辑、无图层系统混入
 
 ## 已决议项（第二轮）

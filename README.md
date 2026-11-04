@@ -48,6 +48,10 @@ docs/       # 专项文档
 
 ## License
 
-代码以 [Apache-2.0](LICENSE) 授权，版权与第三方组件说明见 [NOTICE](NOTICE)。第三方依赖各自保留原始许可证；引入跨许可组件（如 GPL-3.0 的 `ffmpeg.wasm`）时逐项登记于 `THIRD-PARTY-NOTICES.md`。
+代码以 [Apache-2.0](LICENSE) 授权，版权与第三方组件说明见 [NOTICE](NOTICE)。
+
+**内置 `ffmpeg.wasm` 组件**：音视频转码使用 `@ffmpeg/core` 0.12.10（GPL-2.0-or-later，本项目按
+GPL-3.0 履行），以独立 wasm 在运行时加载、不编入本项目 bundle。许可全文、对应源代码出处与构建参数
+见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)；移除该依赖即可完全去掉 GPL 组件，其余功能不受影响。
 
 素材站点目录仅作导航索引，各站点素材许可以其原始站点声明为准。

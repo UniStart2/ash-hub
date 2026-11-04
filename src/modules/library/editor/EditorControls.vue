@@ -52,7 +52,7 @@ const FILTERS: { key: keyof FilterState; label: string }[] = [
         v-for="preset in ASPECT_PRESETS"
         :key="preset.key"
         class="chip"
-        :class="aspect === preset.key ? 'chip-on' : 'chip-off'"
+        :class="aspect === preset.key ? 'chip-on' : ''"
         @click="setAspect(preset.key)"
       >
         {{ preset.label }}
@@ -70,12 +70,8 @@ const FILTERS: { key: keyof FilterState; label: string }[] = [
       <button class="chip chip-off flex items-center gap-1" @click="rotateBy(90)">
         <RotateCw class="w-3 h-3" />顺 90°
       </button>
-      <button class="chip" :class="flipH ? 'chip-on' : 'chip-off'" @click="toggleFlipH">
-        水平翻转
-      </button>
-      <button class="chip" :class="flipV ? 'chip-on' : 'chip-off'" @click="toggleFlipV">
-        垂直翻转
-      </button>
+      <button class="chip" :class="flipH ? 'chip-on' : ''" @click="toggleFlipH">水平翻转</button>
+      <button class="chip" :class="flipV ? 'chip-on' : ''" @click="toggleFlipV">垂直翻转</button>
     </div>
   </section>
 
@@ -86,7 +82,7 @@ const FILTERS: { key: keyof FilterState; label: string }[] = [
         v-for="option in SCALE_OPTIONS"
         :key="option.label"
         class="chip"
-        :class="scaleFactor === option.factor ? 'chip-on' : 'chip-off'"
+        :class="scaleFactor === option.factor ? 'chip-on' : ''"
         @click="setScaleFactor(option.factor)"
       >
         {{ option.label }}
@@ -95,14 +91,14 @@ const FILTERS: { key: keyof FilterState; label: string }[] = [
     <div class="flex gap-1.5">
       <button
         class="chip"
-        :class="scaleMode === 'nearest' ? 'chip-on' : 'chip-off'"
+        :class="scaleMode === 'nearest' ? 'chip-on' : ''"
         @click="setScaleMode('nearest')"
       >
         最近邻
       </button>
       <button
         class="chip"
-        :class="scaleMode === 'bilinear' ? 'chip-on' : 'chip-off'"
+        :class="scaleMode === 'bilinear' ? 'chip-on' : ''"
         @click="setScaleMode('bilinear')"
       >
         双线性
@@ -146,7 +142,7 @@ const FILTERS: { key: keyof FilterState; label: string }[] = [
         v-for="item in OUTPUT_FORMATS"
         :key="item.key"
         class="chip"
-        :class="format === item.key ? 'chip-on' : 'chip-off'"
+        :class="format === item.key ? 'chip-on' : ''"
         @click="setFormat(item.key)"
       >
         {{ item.label }}
@@ -167,56 +163,3 @@ const FILTERS: { key: keyof FilterState; label: string }[] = [
     </label>
   </section>
 </template>
-
-<style scoped>
-.section-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--color-cyber-dim);
-}
-
-.section-title span {
-  color: var(--color-cyber-text);
-  font-weight: 600;
-  letter-spacing: normal;
-  text-transform: none;
-}
-
-.section-title i {
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(to right, var(--color-cyber-line2), transparent);
-}
-
-.chip {
-  padding: 3px 8px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  border: 1px solid transparent;
-  border-radius: 2px;
-  transition: all 0.15s;
-}
-
-.chip-on {
-  color: #02181a;
-  font-weight: 700;
-  background: var(--color-cyber-cyan);
-  border-color: var(--color-cyber-cyan);
-}
-
-.chip-off {
-  color: var(--color-cyber-dim);
-  border-color: var(--color-cyber-line);
-}
-
-.chip-off:hover {
-  color: var(--color-cyber-text);
-  background: rgb(255 255 255 / 5%);
-  border-color: var(--color-cyber-line2);
-}
-</style>

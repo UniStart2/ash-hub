@@ -377,3 +377,74 @@ mark.hl {
   transform: scale(1.02) !important;
   box-shadow: 0 0 30px rgb(0 240 255 / 20%) !important;
 }
+
+/* ── 编辑器通用原子（EditorControls / GameExportDialog / AudioTrimPanel / VideoTrimPanel 共用）──
+   放在这里而不是各组件 \3c style scoped>：同一组样式抄四份，改一处必然漏三处 */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--color-cyber-dim);
+}
+
+.section-title span {
+  color: var(--color-cyber-text);
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.section-title i {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, var(--color-cyber-line2), transparent);
+}
+
+.chip {
+  padding: 3px 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-cyber-dim);
+  background: transparent;
+  border: 1px solid var(--color-cyber-line);
+  border-radius: 2px;
+  transition: all 0.15s;
+}
+
+.chip:hover {
+  color: var(--color-cyber-text);
+  background: rgb(255 255 255 / 5%);
+  border-color: var(--color-cyber-line2);
+}
+
+.chip-on {
+  color: #02181a;
+  font-weight: 700;
+  background: var(--color-cyber-cyan);
+  border-color: var(--color-cyber-cyan);
+}
+
+.chip-on:hover {
+  background: var(--color-cyber-cyan);
+  border-color: var(--color-cyber-cyan);
+}
+
+.num-input {
+  width: 100%;
+  padding: 4px 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-cyber-text);
+  background: var(--color-cyber-panel2);
+  border: 1px solid var(--color-cyber-line);
+  border-radius: 2px;
+  outline: none;
+}
+
+.num-input:focus {
+  border-color: rgb(0 240 255 / 50%);
+}

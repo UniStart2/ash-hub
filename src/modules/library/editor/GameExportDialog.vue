@@ -286,16 +286,12 @@ onUnmounted(() => {
         >
           <span class="text-cyber-cyan tracking-widest">GAME EXPORT</span>
           <div class="flex gap-1.5">
-            <button
-              class="chip"
-              :class="mode === 'atlas' ? 'chip-on' : 'chip-off'"
-              @click="mode = 'atlas'"
-            >
+            <button class="chip" :class="mode === 'atlas' ? 'chip-on' : ''" @click="mode = 'atlas'">
               精灵表
             </button>
             <button
               class="chip"
-              :class="mode === 'tileset' ? 'chip-on' : 'chip-off'"
+              :class="mode === 'tileset' ? 'chip-on' : ''"
               @click="mode = 'tileset'"
             >
               瓦片集
@@ -389,14 +385,14 @@ onUnmounted(() => {
             <div class="flex gap-1.5">
               <button
                 class="chip"
-                :class="packMode === 'maxrects' ? 'chip-on' : 'chip-off'"
+                :class="packMode === 'maxrects' ? 'chip-on' : ''"
                 @click="packMode = 'maxrects'"
               >
                 紧凑装箱
               </button>
               <button
                 class="chip"
-                :class="packMode === 'grid' ? 'chip-on' : 'chip-off'"
+                :class="packMode === 'grid' ? 'chip-on' : ''"
                 @click="packMode = 'grid'"
               >
                 网格
@@ -474,72 +470,3 @@ onUnmounted(() => {
     </div>
   </div>
 </template>
-
-<style scoped>
-.section-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--color-cyber-dim);
-}
-
-.section-title span {
-  color: var(--color-cyber-text);
-  font-weight: 600;
-  letter-spacing: normal;
-  text-transform: none;
-}
-
-.section-title i {
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(to right, var(--color-cyber-line2), transparent);
-}
-
-.chip {
-  padding: 3px 8px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  border: 1px solid transparent;
-  border-radius: 2px;
-  transition: all 0.15s;
-}
-
-.chip-on {
-  color: #02181a;
-  font-weight: 700;
-  background: var(--color-cyber-cyan);
-  border-color: var(--color-cyber-cyan);
-}
-
-.chip-off {
-  color: var(--color-cyber-dim);
-  border-color: var(--color-cyber-line);
-}
-
-.chip-off:hover {
-  color: var(--color-cyber-text);
-  background: rgb(255 255 255 / 5%);
-  border-color: var(--color-cyber-line2);
-}
-
-.num-input {
-  width: 100%;
-  padding: 4px 8px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--color-cyber-text);
-  background: var(--color-cyber-panel2);
-  border: 1px solid var(--color-cyber-line);
-  border-radius: 2px;
-  outline: none;
-}
-
-.num-input:focus {
-  border-color: rgb(0 240 255 / 50%);
-}
-</style>

@@ -4,7 +4,6 @@ Copyright 2026 unistart (mizuki)
 Licensed under the Apache License, Version 2.0 (see LICENSE).
 
 本项目代码以 Apache-2.0 授权。第三方依赖各自保留其原始许可证，
-逐项清单在引入跨许可组件（如 GPL-3.0 的 ffmpeg.wasm）时于
-THIRD-PARTY-NOTICES.md 中列出。
+逐项清单与 GPL 组件的对应源代码、构建参数见 THIRD-PARTY-NOTICES.md。
 
 素材站点目录仅作导航索引，各站点素材许可以其原始站点声明为准。
