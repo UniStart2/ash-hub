@@ -7,7 +7,7 @@ const version = (tag: string, date: string) => ({
   tag,
   date,
   note: `${tag} note`,
-  url: `https://cdn.test/${tag}.png`,
+  locator: { kind: 'url' as const, url: `https://cdn.test/${tag}.png` },
   format: 'PNG',
   meta: {},
 });
@@ -54,7 +54,10 @@ describe('usePreview', () => {
   it('ver 不在版本链内时回落 currentVersion，且不抛错', () => {
     const p = setup('#asset=uuid-a&ver=v9.9');
     expect(p.activeTag.value).toBe('v2.0');
-    expect(p.activeVersion.value?.url).toBe('https://cdn.test/v2.0.png');
+    expect(p.activeVersion.value?.locator).toEqual({
+      kind: 'url',
+      url: 'https://cdn.test/v2.0.png',
+    });
   });
 
   it('uuid 不存在时 asset 为空，但保留 hash（异步载入期不自清）', () => {

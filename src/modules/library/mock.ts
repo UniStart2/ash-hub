@@ -19,7 +19,10 @@ export const MOCK_ASSETS: Asset[] = [
         tag: 'v2.0',
         date: '2026-11-03',
         note: '优化 PBR 材质',
-        url: 'https://threejs.org/examples/models/gltf/DamagedHelmet/glTF/DamagedHelmet.gltf',
+        locator: {
+          kind: 'url',
+          url: 'https://threejs.org/examples/models/gltf/DamagedHelmet/glTF/DamagedHelmet.gltf',
+        },
         format: 'GLB',
         meta: {
           tris: '20,480',
@@ -33,7 +36,7 @@ export const MOCK_ASSETS: Asset[] = [
         tag: 'v1.0',
         date: '2026-11-02',
         note: '初始生成',
-        url: 'https://threejs.org/examples/models/gltf/Flamingo.glb',
+        locator: { kind: 'url', url: 'https://threejs.org/examples/models/gltf/Flamingo.glb' },
         format: 'glTF',
         meta: {
           tris: '20,480',
@@ -62,7 +65,10 @@ export const MOCK_ASSETS: Asset[] = [
         tag: 'v2.0',
         date: '2026-11-03',
         note: '高清重制',
-        url: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+        locator: {
+          kind: 'url',
+          url: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+        },
         format: 'MP4',
         meta: {
           resolution: '1280 × 720',
@@ -76,7 +82,7 @@ export const MOCK_ASSETS: Asset[] = [
         tag: 'v1.0',
         date: '2026-11-01',
         note: '草稿版本',
-        url: 'https://www.w3schools.com/html/mov_bbb.mp4',
+        locator: { kind: 'url', url: 'https://www.w3schools.com/html/mov_bbb.mp4' },
         format: 'MOV',
         meta: {
           resolution: '1280 × 720',
@@ -105,7 +111,10 @@ export const MOCK_ASSETS: Asset[] = [
         tag: 'v3.0',
         date: '2026-11-02',
         note: '混音终版',
-        url: 'https://mdn.github.io/webaudio-examples/audio-analyser/viper.mp3',
+        locator: {
+          kind: 'url',
+          url: 'https://mdn.github.io/webaudio-examples/audio-analyser/viper.mp3',
+        },
         format: 'MP3',
         meta: {
           sampleRate: '44.1 kHz',
@@ -119,7 +128,10 @@ export const MOCK_ASSETS: Asset[] = [
         tag: 'v2.0',
         date: '2026-10-30',
         note: '增加竹笛声部',
-        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
+        locator: {
+          kind: 'url',
+          url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
+        },
         format: 'WAV',
         meta: {
           sampleRate: '48 kHz',
@@ -133,7 +145,10 @@ export const MOCK_ASSETS: Asset[] = [
         tag: 'v1.0',
         date: '2026-10-28',
         note: '初始生成',
-        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
+        locator: {
+          kind: 'url',
+          url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
+        },
         format: 'MP3',
         meta: {
           sampleRate: '44.1 kHz',
@@ -162,7 +177,10 @@ export const MOCK_ASSETS: Asset[] = [
         tag: 'v1.2',
         date: '2026-11-01',
         note: '提升分辨率',
-        url: 'https://images.unsplash.com/photo-1542385151-efd9000785a0?q=80&w=1200',
+        locator: {
+          kind: 'url',
+          url: 'https://images.unsplash.com/photo-1542385151-efd9000785a0?q=80&w=1200',
+        },
         format: 'PNG',
         meta: {
           resolution: '2048 × 2048',
@@ -175,7 +193,10 @@ export const MOCK_ASSETS: Asset[] = [
         tag: 'v1.0',
         date: '2026-10-29',
         note: '初始生成',
-        url: 'https://images.unsplash.com/photo-1542385151-efd9000785a0?q=80&w=800',
+        locator: {
+          kind: 'url',
+          url: 'https://images.unsplash.com/photo-1542385151-efd9000785a0?q=80&w=800',
+        },
         format: 'JPG',
         meta: {
           resolution: '1024 × 1024',
@@ -203,7 +224,10 @@ export const MOCK_ASSETS: Asset[] = [
         tag: 'v1.0',
         date: '2026-11-03',
         note: '初始生成',
-        url: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+        locator: {
+          kind: 'url',
+          url: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+        },
         format: 'MP4',
         meta: {
           resolution: '1920 × 1080',
@@ -232,7 +256,10 @@ export const MOCK_ASSETS: Asset[] = [
         tag: 'v1.0',
         date: '2026-11-02',
         note: '初始生成',
-        url: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=80&w=1200',
+        locator: {
+          kind: 'url',
+          url: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=80&w=1200',
+        },
         format: 'PNG',
         meta: {
           resolution: '2048 × 1152',
@@ -259,7 +286,10 @@ export const MOCK_ASSETS: Asset[] = [
         tag: 'v1.0',
         date: '2026-11-03',
         note: '初始录制',
-        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
+        locator: {
+          kind: 'url',
+          url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
+        },
         format: 'WAV',
         meta: { sampleRate: '44.1 kHz', channels: '单声道', codec: 'WAV / PCM', duration: '3:26' },
       },
@@ -282,7 +312,7 @@ export const MOCK_ASSETS: Asset[] = [
         tag: 'v1.1',
         date: '2026-11-04',
         note: '修复法线',
-        url: 'https://threejs.org/examples/models/gltf/Soldier.glb',
+        locator: { kind: 'url', url: 'https://threejs.org/examples/models/gltf/Soldier.glb' },
         format: 'GLB',
         meta: { tris: '3,120', verts: '1,980', texture: '1K PBR', rig: '含骨骼', size: '2.1 MB' },
       },
@@ -290,7 +320,7 @@ export const MOCK_ASSETS: Asset[] = [
         tag: 'v1.0',
         date: '2026-11-03',
         note: '初始生成',
-        url: 'https://threejs.org/examples/models/gltf/Soldier.glb',
+        locator: { kind: 'url', url: 'https://threejs.org/examples/models/gltf/Soldier.glb' },
         format: 'GLB',
         meta: {
           tris: '3,120',

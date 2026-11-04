@@ -13,11 +13,27 @@ export interface AssetSource {
   url?: string; // 来源深链（重新生成入口的伏笔）
 }
 
+/**
+ * 版本资源的定位方式。P3 起统一为 locator：句柄（可校验）、纯文件名（仅提示）、URL（mock/外链）。
+ * 已知限制：浏览器无法按路径读取文件，`file` 形态只用于文案与人工重选校验。
+ */
+export type AssetLocator =
+  | { kind: 'handle'; id: string }
+  | { kind: 'file'; name: string; suggestedPath?: string }
+  | { kind: 'url'; url: string };
+
+/** 导出产物的校验基准：size 便宜，sha256 深校验（>64 MB 时省略） */
+export interface AssetIntegrity {
+  size: number;
+  sha256?: string;
+}
+
 export interface AssetVersion {
   tag: string; // "v2.0"
   date: string; // ISO 日期
   note: string;
-  url: string; // 版本资源地址（mock 期为外链 demo 资源）
+  locator: AssetLocator; // 版本资源定位（P1 mock 全为 url 形态）
+  integrity?: AssetIntegrity; // 本地产物才有
   format: string;
   meta: Record<string, string>; // 分辨率/采样率等，按类型自由键值
 }

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Music, Star, X } from 'lucide-vue-next';
 import { ASSET_TYPE_LABEL, type Asset, type AssetVersion } from '../types';
 import { LICENSE_LABEL } from '../../../data/labels';
 import type { License } from '../../../types';
+import { mediaUrl } from './media';
 import VersionRail from './VersionRail.vue';
 
 const props = defineProps<{
@@ -27,14 +28,17 @@ const root = ref<HTMLElement | null>(null);
 const mediaEl = ref<HTMLVideoElement | HTMLAudioElement | null>(null);
 const mediaError = ref(false);
 
-// 换版本：先静音停播再换源，失败态复位
-watch(
-  () => props.activeVersion.url,
-  () => {
-    mediaEl.value?.pause();
-    mediaError.value = false;
-  },
+// 仅 url 形态有可直接渲染的地址；句柄/文件名形态（P3 本地产物）走不可用态
+const mediaSrc = computed(() => mediaUrl(props.activeVersion));
+const sourceUrl = computed(() =>
+  props.activeVersion.locator.kind === 'url' ? props.activeVersion.locator.url : null,
 );
+
+// 换版本：先静音停播再换源，失败态复位
+watch(mediaSrc, () => {
+  mediaEl.value?.pause();
+  mediaError.value = false;
+});
 
 let scrollY = 0;
 let restoreFocus: HTMLElement | null = null;
@@ -129,10 +133,10 @@ onUnmounted(() => {
       <div
         class="relative flex items-center justify-center bg-black/40 min-h-[260px] overflow-hidden"
       >
-        <template v-if="!mediaError && activeVersion">
+        <template v-if="!mediaError && activeVersion && mediaSrc">
           <img
             v-if="asset.type === 'IMAGE'"
-            :src="activeVersion.url"
+            :src="mediaSrc ?? undefined"
             :alt="asset.name"
             class="max-h-[80vh] max-w-full object-contain"
             @error="mediaError = true"
@@ -140,7 +144,7 @@ onUnmounted(() => {
           <video
             v-else-if="asset.type === 'VIDEO'"
             ref="mediaEl"
-            :src="activeVersion.url"
+            :src="mediaSrc ?? undefined"
             controls
             playsinline
             class="max-h-[80vh] w-full"
@@ -149,7 +153,7 @@ onUnmounted(() => {
           <audio
             v-else-if="asset.type === 'AUDIO'"
             ref="mediaEl"
-            :src="activeVersion.url"
+            :src="mediaSrc ?? undefined"
             controls
             class="w-3/4"
             @error="mediaError = true"
@@ -168,10 +172,12 @@ onUnmounted(() => {
 
         <div v-else class="flex flex-col items-center gap-2 font-mono text-[11px] text-center px-6">
           <span class="text-cyber-magenta tracking-widest">ERR_MEDIA_UNAVAILABLE</span>
-          <span class="text-cyber-dim2 text-[10px]">资源无法加载，可直接访问源地址</span>
+          <span class="text-cyber-dim2 text-[10px]">{{
+            sourceUrl ? '资源无法加载，可直接访问源地址' : '本地产物尚无可用地址，校验通过后可预览'
+          }}</span>
           <a
-            v-if="activeVersion"
-            :href="activeVersion.url"
+            v-if="sourceUrl"
+            :href="sourceUrl ?? undefined"
             target="_blank"
             rel="noreferrer"
             class="text-cyber-cyan hover:underline text-[11px]"
