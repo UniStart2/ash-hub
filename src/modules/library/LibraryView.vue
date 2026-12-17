@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Box, Image as ImageIcon, Music, Search, Star, Video } from 'lucide-vue-next';
+import { Box, Image as ImageIcon, Music, Star, Video } from 'lucide-vue-next';
 import { MockAssetRepository } from './repository';
 import { MOCK_ASSETS } from './mock';
 import { useAssetLibrary } from './useAssetLibrary';
@@ -10,6 +10,9 @@ import PreviewOverlay from './preview/PreviewOverlay.vue';
 import EditorOverlay from './editor/EditorOverlay.vue';
 import MediaToolDialog from './editor/MediaToolDialog.vue';
 import EmptyState from '../../components/EmptyState.vue';
+import AppSearchBar from '../../components/AppSearchBar.vue';
+import { provideCommands } from '../../composables/commands';
+import { toast } from '../../composables/useToast';
 
 // 数据经 Repository 载入；P1 为 mock 实现，真实实现替换时本组件零改动
 const lib = useAssetLibrary(new MockAssetRepository(MOCK_ASSETS));
@@ -52,6 +55,8 @@ const {
   step: stepPreview,
 } = usePreview({ assets: allAssets });
 
+const searchInput = ref<InstanceType<typeof AppSearchBar> | null>(null);
+
 const hasFilters = computed(
   () =>
     !!search.value || activeTypes.value.length > 0 || activeTags.value.length > 0 || favOnly.value,
@@ -83,6 +88,62 @@ function openProcessing() {
   if (!previewAsset.value) return;
   processing.value = { uuid: previewAsset.value.uuid, version: previewVersion.value };
 }
+
+// 快捷键上下文：/ S R Esc 与发现域共用同一份实现，E / ✂ 是素材库私有命令。
+// 「不可用」既是按键失效条件，也是命令面板不可选中的条件。
+provideCommands({
+  scope: 'library',
+  noun: '素材',
+  focusSearch: () => searchInput.value?.focus(),
+  clearSearch: () => {
+    if (!search.value) return false;
+    search.value = '';
+    return true;
+  },
+  hasFilters: () => hasFilters.value,
+  resetFilters: () => resetFilters(),
+  toggleFav: () => {
+    favOnly.value = !favOnly.value;
+  },
+  random: () => {
+    const pool = filteredAssets.value;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    if (!pick) {
+      toast('当前筛选下没有素材', 'warn');
+      return;
+    }
+    openPreview(pick.uuid);
+  },
+  closeTransient: () => {},
+  extras: () => {
+    const current = previewAsset.value;
+    const editable = !!current && current.type !== 'MODEL';
+    const trimmable = !!current && (current.type === 'AUDIO' || current.type === 'VIDEO');
+    return [
+      {
+        id: 'edit-current',
+        label: '编辑当前素材',
+        icon: 'E',
+        scope: 'library',
+        shortcut: 'E',
+        inLayer: true,
+        available: editable,
+        hint: current ? '3D 资源含外部依赖，暂不支持编辑' : '先打开一个素材',
+        run: () => openEditor(),
+      },
+      {
+        id: 'process-current',
+        label: '裁剪当前音视频',
+        icon: '✂',
+        scope: 'library',
+        inLayer: true,
+        available: trimmable,
+        hint: '仅音频 / 视频可裁剪',
+        run: () => openProcessing(),
+      },
+    ];
+  },
+});
 
 async function commitVersionFor(uuid: string | undefined, version: AssetVersion) {
   const fresh = uuid ? allAssets.value.find((a) => a.uuid === uuid) : null;
@@ -205,29 +266,11 @@ const typeFilters = (Object.keys(ASSET_TYPE_LABEL) as AssetType[]).map((t) => ({
           </div>
         </div>
 
-        <div
-          class="relative flex items-center gap-3 h-[50px] px-4 bg-gradient-to-b from-cyber-panel2 to-cyber-panel border border-cyber-line rounded-sm transition-all group focus-within:border-cyber-cyan/50 focus-within:shadow-[0_0_30px_rgba(0,240,255,0.07)]"
-        >
-          <Search
-            class="w-[15px] h-[15px] text-cyber-dim group-focus-within:text-cyber-cyan transition-colors shrink-0"
-          />
-          <input
-            v-model="search"
-            type="text"
-            placeholder="搜索名称 / 提示词 / 标签（空格分词）…"
-            class="flex-1 min-w-0 bg-transparent border-none outline-none text-white font-mono text-[13.5px] tracking-wide placeholder:text-cyber-dim2"
-            autocomplete="off"
-            spellcheck="false"
-            @keydown.escape="search = ''"
-          />
-          <button
-            v-show="search.length > 0"
-            class="text-cyber-dim hover:text-cyber-magenta p-1 shrink-0"
-            @click="search = ''"
-          >
-            ×
-          </button>
-        </div>
+        <AppSearchBar
+          ref="searchInput"
+          v-model="search"
+          placeholder="搜索名称 / 提示词 / 标签（空格分词）…"
+        />
 
         <div
           class="flex items-center justify-between gap-3 flex-wrap font-mono text-[11px] tracking-wider px-0.5 min-h-[24px]"

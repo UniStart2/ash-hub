@@ -23,7 +23,7 @@ ASSET//HUB：面向独立游戏开发者的**游戏素材一体化管理平台**
 - URL hash 参数冻结：发现域 `q` / `fav` / `types` / `licenses` / `registers`；应用级 `view`（`sites` 缺省 / `library`）；资产域 `asset`（预览资产 uuid）/ `ver`（预览版本 tag）。**唯一写者** `src/lib/hash.ts` 的 `patchHash`
 - 站点数据结构冻结：`{ name, url, desc, types, license, register, tags, featured?, addedAt? }`（运行时派生 `isNew`）
 - 资产数据结构见 `src/modules/library/types.ts`（`Asset` / `AssetVersion` / `AssetSource`，UUIDv7）
-- 快捷键表冻结：`/` `R` `G` `L` `S` `?` `Esc` `Ctrl/Cmd+K`，收拢为单一 composable；模块切换不新增按键。模块内作用域键另计：预览浮层内 `↑` `↓`（版本，与竖直版本链同向）与 `Space`（音视频播放），不进全局表
+- 快捷键表冻结：应用级 `/` `S` `R` `Ctrl/Cmd+K` `?` `Esc`；模块私有 `G` `L`（发现域视图切换）、`E`（素材库预览内编辑）。**单一实现**：`src/composables/commands.ts` 一张命令表（键位 + 作用域 + 可用性 + 动作），键盘与命令面板共用；跨模块语义相同的键复用同一 id 与键位，实现由模块经 `CommandContext` 注入。新增按键 = 在表里加一行，禁止组件各自 `addEventListener`。模块内作用域键另计：预览浮层内 `↑` `↓`（版本，与竖直版本链同向）与 `Space`（音视频播放），不进全局表
 - **命名空间登记表以 [docs/architecture.md §3](docs/architecture.md) 为唯一记录**（localStorage 前缀 / hash 参数 / z-index 层 / token）；本文件只冻结既有值，新增项先登记再实现
 
 ## 3. 文档职责

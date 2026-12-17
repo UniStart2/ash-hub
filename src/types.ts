@@ -28,12 +28,3 @@ export interface ActiveFilters {
 
 export type SortMode = 'rec' | 'az';
 export type ViewMode = 'grid' | 'list';
-
-/** 命令面板命令集与原型 v22 冻结一致；action 由 App executeCommand 分发 */
-export interface PaletteCommand {
-  id: string;
-  label: string;
-  action: string;
-  icon: string;
-  shortcut?: string;
-}

@@ -19,6 +19,7 @@ import { decodeImage } from './exportImage';
 import { pickImages } from './source';
 import { saveExport } from './save';
 import { toast } from '../../../composables/useToast';
+import { useEscapeLayer } from '../../../composables/useEscapeLayer';
 
 const props = defineProps<{
   asset: Asset;
@@ -243,23 +244,17 @@ async function exportPackage() {
 let scrollY = 0;
 let restoreFocus: HTMLElement | null = null;
 
-function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape') {
-    e.preventDefault();
-    emit('close');
-  }
-}
+// Esc 由 useEscapeLayer 统一分发：只关最上层，不会连带关掉编辑器
+useEscapeLayer(() => emit('close'));
 
 onMounted(() => {
   scrollY = window.scrollY;
   restoreFocus = document.activeElement as HTMLElement | null;
   root.value?.focus();
-  window.addEventListener('keydown', onKeydown);
 });
 
 onUnmounted(() => {
   window.scrollTo(0, scrollY);
-  window.removeEventListener('keydown', onKeydown);
   // 导入的位图归本组件所有；initialImage 归编辑器，不能在这里关掉
   entries.value.forEach((entry) => entry.bitmap.close());
   restoreFocus?.focus();

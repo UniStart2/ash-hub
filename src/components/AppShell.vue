@@ -1,12 +1,29 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import { useAppView } from '../composables/useAppView';
+import { commands, paletteSearchSource, provideShellHandlers } from '../composables/commands';
+import { useHotkeyDispatcher } from '../composables/useHotkeyDispatcher';
 import SitesView from '../modules/discover/SitesView.vue';
 import LibraryView from '../modules/library/LibraryView.vue';
 import AppToast from './AppToast.vue';
+import CommandPalette from './CommandPalette.vue';
 
 // 壳层只负责模块切换与视图出口；两视图组件互不感知，背景与布局各自携带。
-// toast 属全局能力，挂在壳层：两个模块共用同一通知层。
+// toast 与命令面板属全局能力，挂在壳层：两个模块共用同一通知层与同一份命令表。
 const { view } = useAppView();
+
+const paletteEl = ref<InstanceType<typeof CommandPalette> | null>(null);
+const paletteVisible = ref(false);
+
+provideShellHandlers({
+  openPalette: () => paletteEl.value?.open('cmd'),
+  openHelp: () => paletteEl.value?.open('help'),
+});
+
+useHotkeyDispatcher({
+  paletteVisible: () => paletteVisible.value,
+  openPalette: () => paletteEl.value?.open('cmd'),
+});
 </script>
 
 <template>
@@ -14,6 +31,13 @@ const { view } = useAppView();
   <LibraryView v-else />
 
   <AppToast />
+
+  <CommandPalette
+    ref="paletteEl"
+    v-model="paletteVisible"
+    :items="commands"
+    :search-items="paletteSearchSource"
+  />
 
   <!-- 模块切换 HUD：壳层所有，未来新增视图无需改动视图内部 -->
   <nav

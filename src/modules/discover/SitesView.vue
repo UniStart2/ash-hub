@@ -2,18 +2,19 @@
 import { computed, ref, watch } from 'vue';
 import { markNewSites, SITES } from '../../data/sites';
 import { useSiteCatalog } from '../../composables/useSiteCatalog';
+import { openPalette, provideCommands } from '../../composables/commands';
 import { useRecent, addRecent } from '../../composables/useRecent';
 import { toast, copyText, type TimerHandle } from '../../composables/useToast';
 import { useHashSync } from '../../composables/useHashSync';
-import { useHotkeys } from '../../composables/useHotkeys';
 import { useDragSort } from '../../composables/useDragSort';
 import { applyCustomOrder } from '../../lib/reorder';
-import type { PaletteCommand, Site } from '../../types';
+import { getDomain } from '../../lib/filter';
+import type { Site } from '../../types';
+import AppSearchBar from '../../components/AppSearchBar.vue';
 import AppSidebar from '../../components/AppSidebar.vue';
 import SiteCard from '../../components/SiteCard.vue';
 import AppPagination from '../../components/AppPagination.vue';
 import EmptyState from '../../components/EmptyState.vue';
-import CommandPalette from '../../components/CommandPalette.vue';
 import ContextMenu from '../../components/ContextMenu.vue';
 import type { FilterKey } from '../../types';
 import { TYPE_LABEL, LICENSE_LABEL, REGISTER_LABEL } from '../../data/labels';
@@ -24,8 +25,7 @@ const initialOrder: string[] = readJson(STORAGE_KEYS.customOrder, []);
 const catalog = useSiteCatalog(applyCustomOrder(markNewSites(SITES), initialOrder));
 const { recentSites, clearRecent } = useRecent();
 
-const searchInput = ref<HTMLInputElement | null>(null);
-const paletteEl = ref<InstanceType<typeof CommandPalette> | null>(null);
+const searchInput = ref<InstanceType<typeof AppSearchBar> | null>(null);
 const contextMenuEl = ref<InstanceType<typeof ContextMenu> | null>(null);
 
 const {
@@ -98,68 +98,6 @@ function setView(next: 'grid' | 'list') {
   drag.clearDragState();
 }
 
-// ---------- 命令面板 ----------
-const paletteVisible = ref(false);
-const palette = {
-  get visible() {
-    return paletteVisible.value;
-  },
-  open: (mode: 'cmd' | 'help') => paletteEl.value?.open(mode),
-  close: () => {
-    paletteVisible.value = false;
-  },
-};
-
-const COMMANDS: PaletteCommand[] = [
-  { id: 'view-grid', label: '切换到网格视图', action: 'grid', icon: 'G', shortcut: 'G' },
-  { id: 'view-list', label: '切换到列表视图', action: 'list', icon: 'L', shortcut: 'L' },
-  { id: 'random', label: '随机打开一个站点', action: 'random', icon: '🎲', shortcut: 'R' },
-  { id: 'toggle-fav', label: '切换只看收藏', action: 'fav', icon: '★' },
-  { id: 'reset', label: '清空所有筛选和搜索', action: 'reset', icon: '×' },
-  { id: 'preset-commercial', label: '应用预设：直接商用', action: 'preset-commercial', icon: '🚀' },
-  { id: 'preset-2d', label: '应用预设：2D 美术', action: 'preset-2d', icon: '🎨' },
-  { id: 'preset-audio', label: '应用预设：音频音效', action: 'preset-audio', icon: '🔊' },
-];
-
-function applyPresetWithToast(preset: { type?: string[]; lic?: string[]; reg?: string[] }) {
-  applyPreset(preset);
-  toast('已应用快捷预设', 'ok');
-}
-
-function executeCommand(action: string, payload?: string) {
-  switch (action) {
-    case 'grid':
-      setView('grid');
-      toast('已切换到网格视图');
-      break;
-    case 'list':
-      setView('list');
-      toast('已切换到列表视图');
-      break;
-    case 'random':
-      openRandom();
-      break;
-    case 'fav':
-      favOnly.value = !favOnly.value;
-      break;
-    case 'reset':
-      resetAll();
-      break;
-    case 'preset-commercial':
-      applyPresetWithToast({ lic: ['cc0', 'free-commercial'], reg: ['none'] });
-      break;
-    case 'preset-2d':
-      applyPresetWithToast({ type: ['2d'] });
-      break;
-    case 'preset-audio':
-      applyPresetWithToast({ type: ['audio'] });
-      break;
-    case 'openUrl':
-      if (payload) window.open(payload, '_blank');
-      break;
-  }
-}
-
 // ---------- 右键菜单 ----------
 const menuVisible = ref(false);
 const menuX = ref(0);
@@ -184,19 +122,94 @@ function onContextMenuAction(action: 'open' | 'copy' | 'fav' | 'google', site: S
   }
 }
 
-// ---------- 全局快捷键 ----------
-useHotkeys({
-  search,
-  favOnly,
-  hasActiveFilters,
-  totalSites,
-  view,
-  searchInput,
-  palette,
-  contextMenu,
-  filteredFirst: () => filteredSites.value[0],
-  resetAll,
-  openRandom,
+function applyPresetWithToast(preset: { type?: string[]; lic?: string[]; reg?: string[] }) {
+  applyPreset(preset);
+  toast('已应用快捷预设', 'ok');
+}
+
+// ---------- 快捷键上下文 ----------
+// 共用语义的键（/ S R Esc）在这里实现一次；G/L 是发现域私有命令。
+provideCommands({
+  scope: 'discover',
+  noun: '站点',
+  focusSearch: () => searchInput.value?.focus(),
+  clearSearch: () => {
+    if (!search.value) return false;
+    search.value = '';
+    return true;
+  },
+  hasFilters: () => hasActiveFilters.value,
+  resetFilters: () => resetAll(),
+  toggleFav: () => {
+    favOnly.value = !favOnly.value;
+  },
+  random: () => openRandom(),
+  closeTransient: () => {
+    contextMenu.close();
+  },
+  extras: () => [
+    {
+      id: 'view-grid',
+      label: '切换到网格视图',
+      icon: 'G',
+      scope: 'discover',
+      shortcut: 'G',
+      available: view.value !== 'grid',
+      hint: '已经是网格视图',
+      run: () => {
+        setView('grid');
+        toast('已切换到网格视图');
+      },
+    },
+    {
+      id: 'view-list',
+      label: '切换到列表视图',
+      icon: 'L',
+      scope: 'discover',
+      shortcut: 'L',
+      available: view.value !== 'list',
+      hint: '已经是列表视图',
+      run: () => {
+        setView('list');
+        toast('已切换到列表视图');
+      },
+    },
+    ...[
+      {
+        id: 'preset-commercial',
+        label: '应用预设：直接商用',
+        icon: '🚀',
+        lic: ['cc0', 'free-commercial'],
+        reg: ['none'],
+      },
+      { id: 'preset-2d', label: '应用预设：2D 美术', icon: '🎨', type: ['2d'] },
+      { id: 'preset-audio', label: '应用预设：音频音效', icon: '🔊', type: ['audio'] },
+    ].map((preset) => ({
+      id: preset.id,
+      label: preset.label,
+      icon: preset.icon,
+      scope: 'discover' as const,
+      available: true,
+      run: () => applyPresetWithToast(preset),
+    })),
+  ],
+  // 全量目录检索（原型行为）：不受当前筛选与分页限制
+  searchItems: (q) =>
+    sites.value
+      .filter(
+        (site) =>
+          site.name.toLowerCase().includes(q) || site.tags.join(' ').toLowerCase().includes(q),
+      )
+      .slice(0, 5)
+      .map((site) => ({
+        id: site.url,
+        label: site.name,
+        hint: getDomain(site.url),
+        run: () => {
+          addRecent(site);
+          window.open(site.url, '_blank');
+        },
+      })),
 });
 
 // ---------- 业务动作 ----------
@@ -297,77 +310,13 @@ watch(menuVisible, (v) => {
         </div>
 
         <div class="flex gap-2.5 items-stretch">
-          <div
-            class="relative flex-1 flex items-center gap-3 h-12.5 px-4 bg-linear-to-b from-cyber-panel2 to-cyber-panel border border-cyber-line rounded-sm transition-all group focus-within:border-cyber-cyan/50 focus-within:shadow-[0_0_30px_rgba(0,240,255,0.07)] cursor-text"
-            @click="searchInput?.focus()"
-          >
-            <div
-              class="absolute left-0 top-0 w-0.75 h-full bg-cyber-cyan shadow-[0_0_12px_#00f0ff] opacity-0 transition-opacity rounded-l-sm group-focus-within:opacity-100"
-            ></div>
-            <svg
-              class="w-3.75 h-3.75 text-cyber-dim group-focus-within:text-cyber-cyan transition-colors shrink-0"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-              stroke-linecap="round"
-            >
-              <circle cx="11" cy="11" r="7" />
-              <path d="M20 20l-4.2-4.2" />
-            </svg>
-            <input
-              id="searchInput"
-              ref="searchInput"
-              v-model="search"
-              type="text"
-              placeholder="搜索站点 (支持空格分词，按 Enter 打开首个)…"
-              class="flex-1 min-w-0 bg-transparent border-none outline-none text-white font-mono text-[13.5px] tracking-wide placeholder:text-cyber-dim2"
-              autocomplete="off"
-              spellcheck="false"
-              @keydown.escape="search = ''"
-            />
-            <button
-              v-show="search.length > 0"
-              class="text-cyber-dim hover:text-cyber-magenta p-1 shrink-0"
-              @click.stop="search = ''"
-            >
-              <svg
-                class="w-4 h-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path d="M18 6L6 18M6 6l12 12" />
-              </svg>
-            </button>
-            <button
-              class="ml-1 flex items-center gap-1.5 px-2 py-1 bg-black/25 border border-cyber-line2 rounded-sm text-cyber-dim hover:text-cyber-cyan hover:border-cyber-cyan/40 transition-colors shrink-0 group-focus-within:border-cyber-cyan/40"
-              title="打开命令面板"
-              @click.stop="palette.open('cmd')"
-            >
-              <svg
-                class="w-3.5 h-3.5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path
-                  d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"
-                />
-              </svg>
-              <span class="font-mono text-[10px] tracking-wider hidden sm:inline-block"
-                >Ctrl K</span
-              >
-            </button>
-            <kbd
-              class="font-mono text-[10px] text-cyber-dim2 border border-cyber-line2 rounded-sm px-1.5 py-0.5 shrink-0 group-focus-within:hidden sm:hidden"
-              >/</kbd
-            >
-          </div>
+          <AppSearchBar
+            ref="searchInput"
+            v-model="search"
+            class="flex-1"
+            input-id="searchInput"
+            placeholder="搜索站点 (支持空格分词，按 Enter 打开首个)…"
+          />
 
           <button
             type="button"
@@ -658,7 +607,7 @@ watch(menuVisible, (v) => {
         <div class="flex items-center gap-4">
           <button
             class="flex items-center gap-1.5 hover:text-cyber-cyan transition-colors"
-            @click="palette.open('help')"
+            @click="openPalette('help')"
           >
             <span class="border border-cyber-line2 rounded-sm px-1 bg-cyber-panel2 text-cyber-dim"
               >?</span
@@ -670,13 +619,6 @@ watch(menuVisible, (v) => {
     </main>
   </div>
 
-  <CommandPalette
-    ref="paletteEl"
-    v-model="paletteVisible"
-    :sites="sites"
-    :commands="COMMANDS"
-    @execute="executeCommand"
-  />
   <ContextMenu
     ref="contextMenuEl"
     v-model="menuVisible"

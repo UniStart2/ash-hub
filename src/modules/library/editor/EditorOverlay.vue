@@ -12,6 +12,7 @@ import ImageStage from './ImageStage.vue';
 import EditorControls from './EditorControls.vue';
 import GameExportDialog from './GameExportDialog.vue';
 import { toast } from '../../../composables/useToast';
+import { useEscapeLayer } from '../../../composables/useEscapeLayer';
 
 const props = defineProps<{
   asset: Asset;
@@ -131,21 +132,14 @@ async function exportAndCommit() {
 let scrollY = 0;
 let restoreFocus: HTMLElement | null = null;
 
-function onKeydown(e: KeyboardEvent) {
-  // 游戏向导出叠在上面时，Esc 归它：否则会连编辑器一起关掉
-  if (showGameExport.value) return;
-  if (e.key === 'Escape') {
-    e.preventDefault();
-    emit('close');
-  }
-}
+// Esc 由 useEscapeLayer 统一分发（只有最上层响应），本组件不再自行监听按键
+useEscapeLayer(() => emit('close'));
 
 onMounted(async () => {
   scrollY = window.scrollY;
   document.body.style.overflow = 'hidden';
   restoreFocus = document.activeElement as HTMLElement | null;
   root.value?.focus();
-  window.addEventListener('keydown', onKeydown);
   if (sourceUrl.value) {
     const ok = await editor.loadFromUrl(sourceUrl.value, `${props.version?.tag ?? ''} 源资源`);
     if (!ok) toast('源资源无法载入（跨域或网络失败），请改为本地导入', 'warn');
@@ -155,7 +149,6 @@ onMounted(async () => {
 onUnmounted(() => {
   document.body.style.overflow = '';
   window.scrollTo(0, scrollY);
-  window.removeEventListener('keydown', onKeydown);
   editor.dispose();
   restoreFocus?.focus();
 });

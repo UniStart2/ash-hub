@@ -16,6 +16,7 @@ import { pickFile } from '../editor/source';
 import { saveExport } from '../editor/save';
 import { exportName, extensionFor } from '../editor/naming';
 import { toast } from '../../../composables/useToast';
+import { useEscapeLayer } from '../../../composables/useEscapeLayer';
 import VersionRail from './VersionRail.vue';
 
 const props = defineProps<{
@@ -117,18 +118,14 @@ async function saveCurrent() {
   }
 }
 
+useEscapeLayer(() => emit('close'));
+
 let scrollY = 0;
 let restoreFocus: HTMLElement | null = null;
 
 function onKeydown(e: KeyboardEvent) {
   const tag = (e.target as HTMLElement | null)?.tagName ?? '';
   const isTyping = tag === 'INPUT' || tag === 'TEXTAREA';
-
-  if (e.key === 'Escape') {
-    e.preventDefault();
-    emit('close');
-    return;
-  }
 
   if (e.key === 'Tab') {
     trapFocus(e);

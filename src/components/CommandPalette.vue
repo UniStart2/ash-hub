@@ -1,18 +1,23 @@
 <script setup lang="ts">
+// 命令面板：条目来自命令表（composables/commands.ts），组件本身不认识具体命令。
+// 不可用的命令灰显且不可选中 —— 与键位失效共用同一个 available 判定。
+
 import { computed, nextTick, ref, watch } from 'vue';
-import type { PaletteCommand, Site } from '../types';
-import { getDomain } from '../lib/filter';
 import { CircleHelp, Search } from 'lucide-vue-next';
+import type { PaletteItem, PaletteSearchItem } from '../composables/commands';
 
 const props = defineProps<{
-  sites: Site[];
-  commands: PaletteCommand[];
+  items: PaletteItem[];
+  /** 二次搜索源（发现域：站点）；不提供则只有命令区 */
+  searchItems?: (query: string) => PaletteSearchItem[];
 }>();
 
-const emit = defineEmits<{
-  execute: [action: string, payload?: string];
-  close: [];
-}>();
+/** 帮助模式下按作用域分组展示 */
+const SCOPE_TITLE: Record<string, string> = {
+  app: '通用',
+  discover: '仅发现域',
+  library: '仅素材库',
+};
 
 const visible = defineModel<boolean>({ required: true });
 const mode = ref<'cmd' | 'help'>('cmd');
@@ -20,22 +25,33 @@ const query = ref('');
 const activeIndex = ref(0);
 const inputEl = ref<HTMLInputElement | null>(null);
 
+/** 动作区：不列「打开命令面板」这类自指项（帮助区仍然列全部） */
+const actionItems = computed(() => props.items.filter((c) => c.showInPalette !== false));
+
 const filteredCommands = computed(() => {
   const q = query.value.trim().toLowerCase();
-  if (!q) return props.commands;
-  return props.commands.filter((c) => c.label.toLowerCase().includes(q));
+  if (!q) return actionItems.value;
+  return actionItems.value.filter((c) => c.label.toLowerCase().includes(q));
 });
 
-/** 站点搜索分区：名称或标签命中，最多 5 条（原型行为） */
-const matchedSites = computed(() => {
+const matchedExtra = computed<PaletteSearchItem[]>(() => {
   const q = query.value.trim().toLowerCase();
-  if (!q) return [];
-  return props.sites
-    .filter((s) => s.name.toLowerCase().includes(q) || s.tags.join(' ').toLowerCase().includes(q))
-    .slice(0, 5);
+  if (!q || !props.searchItems) return [];
+  return props.searchItems(q).slice(0, 5);
 });
 
-const totalItems = computed(() => filteredCommands.value.length + matchedSites.value.length);
+/** 只有可用条目参与键盘选择；不可用的仍然显示（灰显 + 原因） */
+const usableCommands = computed(() => filteredCommands.value.filter((c) => c.available));
+const selectable = computed(() => usableCommands.value.length + matchedExtra.value.length);
+
+const helpGroups = computed(() => {
+  const groups: { title: string; rows: PaletteItem[] }[] = [];
+  for (const [scope, title] of Object.entries(SCOPE_TITLE)) {
+    const rows = props.items.filter((c) => c.scope === scope && c.shortcut);
+    if (rows.length) groups.push({ title, rows });
+  }
+  return groups;
+});
 
 function open(nextMode: 'cmd' | 'help') {
   mode.value = nextMode;
@@ -54,30 +70,33 @@ function onInput() {
   }
 }
 
+function selectableAt(index: number): (() => void) | null {
+  const base = usableCommands.value;
+  if (index < base.length) return base[index].run;
+  const extra = matchedExtra.value[index - base.length];
+  return extra ? extra.run : null;
+}
+
 function navigate(dir: 1 | -1) {
-  if (mode.value === 'help' || totalItems.value === 0) return;
-  activeIndex.value += dir;
-  if (activeIndex.value < 0) activeIndex.value = totalItems.value - 1;
-  if (activeIndex.value >= totalItems.value) activeIndex.value = 0;
+  if (mode.value === 'help' || selectable.value === 0) return;
+  activeIndex.value = (activeIndex.value + dir + selectable.value) % selectable.value;
 }
 
 function executeActive() {
   if (mode.value === 'help') return;
-  if (activeIndex.value < filteredCommands.value.length) {
-    run(filteredCommands.value[activeIndex.value].action);
-  } else {
-    const site = matchedSites.value[activeIndex.value - filteredCommands.value.length];
-    if (site) run('openUrl', site.url);
-  }
+  selectableAt(activeIndex.value)?.();
+  visible.value = false;
 }
 
-function run(action: string, payload?: string) {
+function run(runFn: () => void) {
   visible.value = false;
-  emit('execute', action, payload);
+  runFn();
 }
 
 watch(visible, (v) => {
   if (v) open(mode.value);
+  // 关闭时主动释放焦点：v-show 只是隐藏，焦点留在输入框会让所有单键快捷键被「输入中」规则拦掉
+  else inputEl.value?.blur();
 });
 
 defineExpose({ open });
@@ -94,9 +113,7 @@ defineExpose({ open });
       @click.stop
     >
       <div class="flex items-center px-4 py-3 border-b border-cyber-line shrink-0">
-        <!-- Search icon -->
         <Search v-if="mode === 'cmd'" class="w-5 h-5 text-cyber-cyan mr-3 shrink-0" />
-        <!-- Help icon -->
         <CircleHelp v-else class="w-5 h-5 text-cyber-cyan mr-3 shrink-0" />
 
         <input
@@ -127,16 +144,18 @@ defineExpose({ open });
           <div v-show="filteredCommands.length > 0" class="mb-2">
             <div class="text-[10px] text-cyber-dim tracking-widest px-2 py-1 uppercase">动作</div>
             <div
-              v-for="(cmd, idx) in filteredCommands"
+              v-for="cmd in filteredCommands"
               :key="cmd.id"
-              :class="
-                activeIndex === idx
-                  ? 'bg-cyber-cyan/10 border-cyber-cyan/30 text-cyber-cyan'
-                  : 'border-transparent text-cyber-text hover:bg-white/5'
-              "
+              :class="[
+                cmd.available
+                  ? activeIndex === usableCommands.indexOf(cmd)
+                    ? 'bg-cyber-cyan/10 border-cyber-cyan/30 text-cyber-cyan'
+                    : 'border-transparent text-cyber-text hover:bg-white/5'
+                  : 'border-transparent text-cyber-dim2 cursor-not-allowed',
+              ]"
               class="flex items-center gap-3 px-3 py-2.5 rounded-sm border cursor-pointer transition-colors"
-              @click="run(cmd.action)"
-              @mouseenter="activeIndex = idx"
+              @click="cmd.available && run(cmd.run)"
+              @mouseenter="cmd.available && (activeIndex = usableCommands.indexOf(cmd))"
             >
               <div
                 class="w-6 h-6 flex items-center justify-center rounded-sm bg-cyber-line/50 text-[10px] font-bold"
@@ -144,6 +163,9 @@ defineExpose({ open });
                 {{ cmd.icon }}
               </div>
               <span class="text-[13px]">{{ cmd.label }}</span>
+              <span v-if="cmd.hint && !cmd.available" class="text-[10px] text-cyber-dim2">
+                {{ cmd.hint }}
+              </span>
               <span
                 v-if="cmd.shortcut"
                 class="ml-auto text-[10px] text-cyber-dim2 border border-cyber-line px-1 rounded-sm"
@@ -152,62 +174,51 @@ defineExpose({ open });
             </div>
           </div>
 
-          <div v-show="query.trim().length > 0 && matchedSites.length > 0" class="mb-2">
-            <div class="text-[10px] text-cyber-dim tracking-widest px-2 py-1 uppercase">
-              站点搜索
-            </div>
+          <div v-show="query.trim().length > 0 && matchedExtra.length > 0" class="mb-2">
+            <div class="text-[10px] text-cyber-dim tracking-widest px-2 py-1 uppercase">搜索</div>
             <div
-              v-for="(site, idx) in matchedSites"
-              :key="site.url"
+              v-for="(item, idx) in matchedExtra"
+              :key="item.id"
               :class="
-                activeIndex === filteredCommands.length + idx
+                activeIndex === usableCommands.length + idx
                   ? 'bg-cyber-cyan/10 border-cyber-cyan/30 text-cyber-cyan'
                   : 'border-transparent text-cyber-text hover:bg-white/5'
               "
               class="flex items-center justify-between px-3 py-2 rounded-sm border cursor-pointer transition-colors"
-              @click="run('openUrl', site.url)"
-              @mouseenter="activeIndex = filteredCommands.length + idx"
+              @click="run(item.run)"
+              @mouseenter="activeIndex = usableCommands.length + idx"
             >
-              <div class="flex items-center gap-3">
-                <div
-                  class="w-6 h-6 flex items-center justify-center rounded-sm bg-cyber-magenta/10 text-cyber-magenta text-[10px]"
-                >
-                  🔗
-                </div>
-                <span class="text-[13px]">{{ site.name }}</span>
-              </div>
-              <span class="text-[10px] text-cyber-dim">{{ getDomain(site.url) }}</span>
+              <span class="text-[13px]">{{ item.label }}</span>
+              <span class="text-[10px] text-cyber-dim">{{ item.hint }}</span>
             </div>
           </div>
 
           <div
-            v-show="filteredCommands.length === 0 && matchedSites.length === 0"
+            v-show="filteredCommands.length === 0 && matchedExtra.length === 0"
             class="py-10 text-center text-cyber-dim text-[12px]"
           >
-            没有找到相关命令或站点
+            没有找到相关命令
           </div>
         </div>
 
-        <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 p-3">
-          <div
-            v-for="item in [
-              ['命令面板', 'Ctrl + K'],
-              ['聚焦搜索', '/'],
-              ['随机打开', 'R'],
-              ['网格视图', 'G'],
-              ['列表视图', 'L'],
-              ['只看收藏', 'S'],
-              ['打开快捷键列表', '?'],
-              ['打开首个/关闭', 'Enter / Esc'],
-            ]"
-            :key="item[0]"
-            class="flex items-center justify-between py-1 border-b border-white/5"
-          >
-            <span class="text-cyber-text text-[12px]">{{ item[0] }}</span>
-            <kbd
-              class="text-cyber-dim2 bg-cyber-panel2 border border-cyber-line2 rounded-sm px-1.5 py-0.5 text-[10px]"
-              >{{ item[1] }}</kbd
-            >
+        <div v-else class="flex flex-col gap-3 p-3">
+          <div v-for="group in helpGroups" :key="group.title">
+            <div class="text-[10px] text-cyber-dim tracking-widest uppercase mb-1">
+              {{ group.title }}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
+              <div
+                v-for="row in group.rows"
+                :key="row.id"
+                class="flex items-center justify-between py-1 border-b border-white/5"
+              >
+                <span class="text-cyber-text text-[12px]">{{ row.label }}</span>
+                <kbd
+                  class="text-cyber-dim2 bg-cyber-panel2 border border-cyber-line2 rounded-sm px-1.5 py-0.5 text-[10px]"
+                  >{{ row.shortcut }}</kbd
+                >
+              </div>
+            </div>
           </div>
         </div>
       </div>

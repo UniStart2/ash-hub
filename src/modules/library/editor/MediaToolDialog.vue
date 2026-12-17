@@ -7,6 +7,7 @@ import { exportName, nextTag } from './naming';
 import { saveExport } from './save';
 import { pickFile } from './source';
 import { onCoreProgress } from './coreLoader';
+import { useEscapeLayer } from '../../../composables/useEscapeLayer';
 import { FFMPEG_PAYLOAD_HINT, isFfmpegReady, loadFfmpeg } from './ffmpeg';
 import { humanSize } from './geometry';
 import AudioTrimPanel from './AudioTrimPanel.vue';
@@ -121,12 +122,7 @@ async function prepareEngine() {
 let scrollY = 0;
 let restoreFocus: HTMLElement | null = null;
 
-function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape') {
-    e.preventDefault();
-    emit('close');
-  }
-}
+useEscapeLayer(() => emit('close'));
 
 let unsubscribeProgress: (() => void) | null = null;
 
@@ -143,7 +139,6 @@ onMounted(async () => {
   document.body.style.overflow = 'hidden';
   restoreFocus = document.activeElement as HTMLElement | null;
   root.value?.focus();
-  window.addEventListener('keydown', onKeydown);
   await loadFromVersion();
 });
 
@@ -151,7 +146,6 @@ onUnmounted(() => {
   unsubscribeProgress?.();
   document.body.style.overflow = '';
   window.scrollTo(0, scrollY);
-  window.removeEventListener('keydown', onKeydown);
   restoreFocus?.focus();
 });
 </script>
